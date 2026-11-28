@@ -27,19 +27,19 @@ const I={
  plume:'<path d="M20 3.5C11 5 6.5 11 5 20"/><path d="M20 3.5c-.5 6-4 11-11 12.5"/><path d="M9.5 11.5l4 1M7.5 15.5l3.5.5"/>',
  dernier:'<path d="M6 4h12l-6 7.5z"/><path d="M12 11.5V19M8.5 20h7"/><path d="M14.5 6.5l3-4"/><circle cx="18" cy="2.5" r="1"/>'
 };
-const ico=(k,cls)=>`<svg class="${cls||""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]||""}</svg>`;
+const ico=(k,cls)=>`<svg class="${cls||""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]||(window.MG_ICONS&&MG_ICONS[k])||""}</svg>`;
 
 /* ---------- textes ---------- */
 const BT={
- fr:{title:"Mes badges",n:(a,b)=>`${a} sur ${b}`,tapHint:"Touchez un badge pour voir le podium.",locked:"À découvrir",earned:d=>`Gagné le ${d}`,
+ fr:{title:"Mes badges",n:(a,b)=>`${a} sur ${b}`,tapHint:"Touchez un badge pour voir le podium.",locked:"À découvrir",closed:"Plus disponible",earned:d=>`Gagné le ${d}`,
   have:n=>n===0?"Personne ne l'a encore : la première place est libre.":n===1?"1 invité l'a.":`${n} invités l'ont.`,guest:"Un invité",you:"vous",
   newK:"Nouveau badge",loading:"Chargement du podium…",offline:"Podium indisponible hors connexion.",close:"Fermer",prog:(a,b)=>`Où vous en êtes : ${a}/${b}`,
   keep:"Vos badges sont gardés sur ce téléphone. Connectez-vous pour les retrouver partout et entrer au podium avec votre prénom.",maries:"Vous êtes les mariés : vos badges ne comptent pas pour le podium."},
- es:{title:"Mis insignias",n:(a,b)=>`${a} de ${b}`,tapHint:"Toca una insignia para ver el podio.",locked:"Por descubrir",earned:d=>`Conseguida el ${d}`,
+ es:{title:"Mis insignias",n:(a,b)=>`${a} de ${b}`,tapHint:"Toca una insignia para ver el podio.",locked:"Por descubrir",closed:"Ya no disponible",earned:d=>`Conseguida el ${d}`,
   have:n=>n===0?"Nadie la tiene todavía: el primer puesto está libre.":n===1?"La tiene 1 invitado.":`La tienen ${n} invitados.`,guest:"Un invitado",you:"tú",
   newK:"Nueva insignia",loading:"Cargando el podio…",offline:"Podio no disponible sin conexión.",close:"Cerrar",prog:(a,b)=>`Llevas: ${a}/${b}`,
   keep:"Tus insignias se guardan en este teléfono. Conéctate para tenerlas en todas partes y entrar en el podio con tu nombre.",maries:"Sois los novios: vuestras insignias no cuentan para el podio."},
- en:{title:"My badges",n:(a,b)=>`${a} of ${b}`,tapHint:"Tap a badge to see the podium.",locked:"To discover",earned:d=>`Earned on ${d}`,
+ en:{title:"My badges",n:(a,b)=>`${a} of ${b}`,tapHint:"Tap a badge to see the podium.",locked:"To discover",closed:"No longer available",earned:d=>`Earned on ${d}`,
   have:n=>n===0?"Nobody has it yet: first place is up for grabs.":n===1?"1 guest has it.":`${n} guests have it.`,guest:"A guest",you:"you",
   newK:"New badge",loading:"Loading the podium…",offline:"Podium unavailable offline.",close:"Close",prog:(a,b)=>`Your progress: ${a}/${b}`,
   keep:"Your badges are kept on this phone. Sign in to find them everywhere and join the podium with your first name.",maries:"You're the couple: your badges don't count for the podium."}};
@@ -94,6 +94,8 @@ const BADGES=[
 window.BADGES_LIST=BADGES;
 const byId=id=>BADGES.find(b=>b.id===id);
 const visible=b=>has(b.id)||!b.from||at(b.from());
+/* badge de mini-jeu dont la semaine est finie, pas gagné : affiché barré, hors du total */
+const closed=b=>!has(b.id)&&!!b.until&&at(b.until());
 
 /* ---------- gagnés ---------- */
 let mine=store.get("bdg",null);const firstRun=mine==null;mine=mine||{};
@@ -174,9 +176,9 @@ function medal(b,big){const got=has(b.id);
  return `<span class="bmed${got?" got":""}${big?" big":""}">${got?ico(b.ico):`<i>?</i>`}</span>`}
 let pod=null;
 function html(){
- const list=BADGES.filter(visible),n=list.filter(b=>has(b.id)).length;
- return `<div class="bbox"><div class="bhead"><span class="eyebrow">${t("title")}</span><span class="bcount tabnum">${t("n")(n,list.length)}</span></div>
-  <div class="bgrid">${list.map(b=>`<button type="button" class="bitem${unseenB.has(b.id)?" fresh":""}" data-bdg="${b.id}">${medal(b)}<span class="bname">${esc(pick(b.name))}</span>${podRank(b.id)}</button>`).join("")}</div>
+ const list=BADGES.filter(visible),n=list.filter(b=>has(b.id)).length,tot=list.filter(b=>!closed(b)).length;
+ return `<div class="bbox"><div class="bhead"><span class="eyebrow">${t("title")}</span><span class="bcount tabnum">${t("n")(n,tot)}</span></div>
+  <div class="bgrid">${list.map(b=>`<button type="button" class="bitem${unseenB.has(b.id)?" fresh":""}${closed(b)?" closed":""}" data-bdg="${b.id}">${medal(b)}<span class="bname">${esc(pick(b.name))}</span>${podRank(b.id)}</button>`).join("")}</div>
   <p class="bhint">${isAdmin()?t("maries"):(window.Profile&&Profile.id)?t("tapHint"):t("keep")}</p></div>`;
 }
 function podRank(id){if(!pod||!pod[id])return"";const r=sorted(pod[id]).findIndex(x=>x.k===myKey());return r>=0&&r<3?`<span class="brank r${r+1}">${r+1}</span>`:""}
@@ -193,7 +195,7 @@ function detail(id){
   if(list){p=`<ol class="bpod">${[0,1,2].map(i=>{const x=list[i];return`<li class="r${i+1}${x&&x.k===myKey()?" me":""}"><span class="brank r${i+1}">${i+1}</span><b>${x?esc(x.n||t("guest")):"—"}</b>${x&&x.k===myKey()?`<small>${t("you")}</small>`:""}</li>`}).join("")}</ol><p class="bhave">${t("have")(list.length)}</p>`}
   else p=`<p class="bhave">${pod===null&&loadPod.tried?t("offline"):t("loading")}</p>`;
   el.innerHTML=`<div class="bcard"><button type="button" class="px" aria-label="${t("close")}">×</button>${medal(b,true)}
-   <h3>${esc(pick(b.name))}</h3>${got?`<p class="bhow">${esc(pick(b.how))}</p><p class="bwhen">${t("earned")(dayFmt(mine[id]))}</p>`:`<p class="blocked">${t("locked")}</p>`}${p}</div>`;
+   <h3${closed(b)?' class="bstrike"':""}>${esc(pick(b.name))}</h3>${got?`<p class="bhow">${esc(pick(b.how))}</p><p class="bwhen">${t("earned")(dayFmt(mine[id]))}</p>`:`<p class="blocked">${closed(b)?t("closed"):t("locked")}</p>`}${p}</div>`;
  };
  draw();document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add("on"));
  el.addEventListener("click",e=>{if(e.target===el||e.target.closest(".px")){el.classList.remove("on");setTimeout(()=>el.remove(),300)}});
