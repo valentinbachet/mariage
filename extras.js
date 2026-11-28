@@ -331,6 +331,6 @@ function init(){
  try{console.log("%c¡Hola, curioso! 👀  Un secret de plus : il n'y en a pas dans la console. Allez danser.","font:16px Georgia;color:#6b7a4b")}catch(e){}
 }
 if(window.Profile)Profile.on(()=>{renderSecrets();renderMur()});
-window.Extras={refresh(){paintSky();renderSecrets();renderMur();loadPhotos()},fiesta,found,rsvpYes:()=>fiesta(x("yesT"),x("yesSub"))};
+window.Extras={EGGS,refresh(){paintSky();renderSecrets();renderMur();loadPhotos()},fiesta,found,rsvpYes:()=>fiesta(x("yesT"),x("yesSub"))};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();

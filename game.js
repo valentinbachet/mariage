@@ -61,7 +61,7 @@ function computeBoard(v){
 }
 async function loadBoard(){
  if(!window.Live)return;
- try{await Live.hold();const raw=await Live.db.get("carrera/p");board=computeBoard(raw);const m=raw&&raw[meKey()];if(m&&m.best>best){best=m.best;store.set("best",best)}renderBoard()}catch(e){}finally{Live.release()}
+ try{await Live.hold();const raw=await Live.db.get("carrera/p");board=computeBoard(raw);if(window.Badges&&board.top.some(x=>x.me))Badges.speedy();const m=raw&&raw[meKey()];if(m&&m.best>best){best=m.best;store.set("best",best)}renderBoard()}catch(e){}finally{Live.release()}
 }
 async function pushScore(sc){
  if(!window.Live)return;

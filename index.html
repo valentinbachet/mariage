@@ -19,6 +19,8 @@
    Un aperçu de l'autre thème est possible en bas de page, dans « Aperçu du jour J » (mémorisé sur ce téléphone seulement). */
 window.DEFAULT_THEME="drape";
 /* statistiques : arrivée par le bouton d'un e-mail (lien personnel ?g=…), noté avant que profile.js nettoie l'adresse */
+/* « Nouveau » : ce téléphone était-il déjà venu avant ce chargement ? */
+window.__returning=(function(){try{return localStorage.getItem("av27_did")!=null}catch(e){return false}})();
 window.__src=/[?&]g=/.test(location.search)?"mail"+(location.hash||""):"";
 (function(){var t=null,adm=false;try{t=JSON.parse(localStorage.getItem("av27_theme"));adm=JSON.parse(localStorage.getItem("av27_admin"))===true}catch(e){}if(!adm)t=null;
  document.documentElement.dataset.avstyle=(t==="drape"||t==="maestranza")?t:window.DEFAULT_THEME;
@@ -1115,6 +1117,45 @@ html[data-avstyle="drape"] .locked{background:var(--ivory);color:var(--ink);box-
 html[data-avstyle="drape"] .locked .t{color:var(--ink)}
 html[data-avstyle="drape"] .locked .d{color:var(--ink-soft);opacity:1}
 html[data-avstyle="drape"] .stamps span{border-color:#9c8a68;color:var(--sage-d,#5d6c41);font-weight:500}
+/* ---------- « Nouveau » depuis la dernière visite ---------- */
+.nbadge{display:inline-block;margin-left:8px;padding:3px 8px 2px;border-radius:20px;background:var(--azul-deep);color:var(--ivory,#fbf8f2);font:600 9.5px/1.2 var(--body);letter-spacing:.16em;text-transform:uppercase;vertical-align:3px;white-space:nowrap;animation:pop .4s}
+summary .nbadge{vertical-align:1px}
+.tabbar a{position:relative}
+.tabbar a.isnew::after{content:"";position:absolute;top:3px;left:calc(50% + 9px);width:8px;height:8px;border-radius:50%;background:var(--azul-deep);border:2px solid var(--cal)}
+.seg button.isnew::before{content:attr(data-nlabel);position:absolute;top:5px;left:50%;transform:translateX(-50%);padding:2px 6px 1px;border-radius:20px;background:var(--azul-deep);color:var(--ivory,#fbf8f2);font:600 8px/1.2 var(--body);letter-spacing:.12em;z-index:1;white-space:nowrap}
+/* ---------- Mes badges ---------- */
+.pcard{max-height:92vh;overflow-y:auto}
+.bbox{border-top:1px solid var(--line);margin-top:6px;padding-top:14px;display:grid;gap:10px}
+.bhead{display:flex;justify-content:space-between;align-items:baseline}.bcount{font:500 15px/1 var(--display);color:var(--ink-soft)}
+.bgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px}
+.bitem{position:relative;border:0;background:none;padding:0;display:grid;justify-items:center;gap:6px;cursor:pointer;color:var(--ink)}
+.bname{font:500 12.5px/1.15 var(--display);text-align:center;color:var(--ink);min-height:2.3em}
+.bitem:not(:has(.got)) .bname{color:var(--ink-soft);opacity:.75;font-style:italic}
+.bmed{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed rgba(111,103,94,.45);background:rgba(111,103,94,.07);color:rgba(111,103,94,.55)}
+.bmed i{font:500 26px/1 var(--display);font-style:normal}
+.bmed svg{width:28px;height:28px}
+.bmed.got{border:0;background:radial-gradient(circle at 35% 30%,#fffdf8,var(--sage,#dfe3cc) 75%);color:var(--azul-deep);box-shadow:0 0 0 1.5px var(--albero),0 0 0 4px var(--cal),0 0 0 5px rgba(179,150,99,.55),0 6px 14px rgba(94,80,50,.14)}
+.bmed.big{width:92px;height:92px;justify-self:center}.bmed.big svg{width:44px;height:44px}.bmed.big i{font-size:40px}
+.bitem.fresh .bmed{animation:egwig 1s ease-in-out .3s 2}
+.bitem.fresh::after{content:"";position:absolute;top:0;right:calc(50% - 31px);width:10px;height:10px;border-radius:50%;background:var(--albero);border:2px solid var(--cal)}
+.brank{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font:600 11px/1 var(--body);color:#fff;flex:none}
+.brank.r1{background:linear-gradient(135deg,#e6c25a,#b8902b)}.brank.r2{background:linear-gradient(135deg,#d3d3d0,#9a9a96)}.brank.r3{background:linear-gradient(135deg,#d49a66,#9c6534)}
+.bitem .brank{position:absolute;top:38px;right:calc(50% - 32px);border:2px solid var(--cal)}
+.bhint{font-size:12.5px!important;text-align:center;opacity:.85}
+.pbtn.bnew:not(.warn)::after{content:"";position:absolute;top:-1px;right:-1px;width:9px;height:9px;border-radius:50%;background:var(--albero,#b39663);border:2px solid #fff}
+.bsheet{position:fixed;inset:0;z-index:260;background:rgba(43,42,40,.5);display:grid;place-items:center;padding:20px;opacity:0;transition:opacity .25s}
+.bsheet.on{opacity:1}
+.bcard{position:relative;width:min(100%,360px);background:var(--cal,#fbf8f2);border-radius:22px;padding:26px 22px 22px;display:grid;gap:8px;text-align:center;transform:scale(.94);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
+.bsheet.on .bcard{transform:none}
+.bcard h3{margin:6px 0 0;font:500 26px/1.15 var(--display)}
+.bcard p{margin:0;color:var(--ink-soft);font-size:14.5px}.bcard .bwhen,.bcard .bprog{font-size:13px;color:var(--azul-deep)}
+.bcard .px{position:absolute;top:8px;right:12px;border:0;background:none;font-size:28px;line-height:1;color:var(--ink-soft);cursor:pointer}
+.bpod{list-style:none;margin:10px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;text-align:left}
+.bpod li{display:flex;align-items:center;gap:10px;font-size:15.5px}.bpod li b{font:500 18px/1.1 var(--display)}.bpod li small{color:var(--ink-soft);font-size:12px}
+.bpod li.me b{color:var(--azul-deep)}
+.bcard .bhave{font-size:13px;margin-top:4px}
+.bcard .blocked{font:600 10.5px/1 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--ink-soft);opacity:.8;margin-top:-2px}
+.bnewcard .bmed{width:50px;height:50px;flex:none}.bnewcard .bmed svg{width:28px;height:28px}
 </style>
 </head>
 <body>
@@ -2085,6 +2126,8 @@ setInterval(()=>{renderDays();renderScratch(false);if(now()>=Date.parse(CONFIG.S
 <script src="extras.js"></script>
 <script src="souvenirs.js"></script>
 <script src="stats.js"></script>
+<script src="nouveau.js"></script>
+<script src="badges.js"></script>
 <script>
 /* illustrations des bandeaux statiques selon le thème */
 document.querySelectorAll('[style*="img/jeu-"]').forEach(el=>el.setAttribute("style",el.getAttribute("style").replace(/url\((img\/[^)]+\.svg)\)/g,(m,p)=>`url(${ART(p)})`)));

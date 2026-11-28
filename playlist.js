@@ -96,7 +96,7 @@ $("#plForm").addEventListener("submit",async e=>{e.preventDefault();
  P.busy=true;try{await propose(t,a);$("#plT").value="";$("#plA").value=""}finally{P.busy=false}
 });
 
-window.PL={load,render,dot,markSeen:markSeen0};
+window.PL={load,render,dot,markSeen:markSeen0,mySong,heartsUsed};
 Profile.on(()=>{P.pid=Profile.key();load()});
 load();setInterval(()=>{if(!document.hidden&&plVisible())load()},30000);
 })();
