@@ -12,19 +12,19 @@ const PT={
   email:"E-mail",code:"Code à 4 chiffres",codeNew:"Choisissez un code à 4 chiffres",name:"Votre prénom",go:"Continuer",create:"Créer mon profil",
   newP:"Nouveau profil : quel est votre prénom ?",wrong:"Code incorrect pour cet e-mail.",bad:"E-mail ou code invalide (4 chiffres).",needName:"Indiquez votre prénom.",
   hello:n=>`Bonjour ${n} ! Votre profil est retrouvé.`,welcome:n=>`Bienvenue ${n} ! Votre profil est créé.`,logged:n=>`Connecté·e : ${n}`,logout:"Se déconnecter",
-  setPin:"Choisissez un code à 4 chiffres pour retrouver votre profil sur un autre appareil.",save:"Enregistrer",saved:"Code enregistré ✓",close:"Fermer",later:"Plus tard",
+  setPin:"Choisissez un code à 4 chiffres pour retrouver votre profil sur un autre appareil.",save:"Enregistrer",saved:"Code enregistré ✓",close:"Fermer",mem:"Mémoriser sur cet appareil",later:"Plus tard",
   forgot:"Code oublié ? Demandez-le à Agathe ou Valentin, ils peuvent le réinitialiser.",forgotBtn:"Code oublié ? Recevoir un lien par e-mail",forgotNeed:"Indiquez d'abord votre e-mail.",forgotSent:"Si cette adresse est connue, un lien vient de vous être envoyé. Pensez à regarder dans les indésirables.",newPin:"Vous êtes reconnu·e. Choisissez votre nouveau code à 4 chiffres.",me:"Mon profil",offline:"Connexion impossible, réessayez dans un instant"},
  es:{title:"Mi perfil",why:"Tu perfil guarda tu nombre, tu canción y tus corazones, tus secretos y tu récord en la Carrera, en todos tus dispositivos.",
   email:"E-mail",code:"Código de 4 cifras",codeNew:"Elige un código de 4 cifras",name:"Tu nombre",go:"Continuar",create:"Crear mi perfil",
   newP:"Perfil nuevo: ¿cómo te llamas?",wrong:"Código incorrecto para este e-mail.",bad:"E-mail o código no válido (4 cifras).",needName:"Indica tu nombre.",
   hello:n=>`¡Hola ${n}! Hemos recuperado tu perfil.`,welcome:n=>`¡Bienvenido/a ${n}! Tu perfil está creado.`,logged:n=>`Conectado/a: ${n}`,logout:"Cerrar sesión",
-  setPin:"Elige un código de 4 cifras para recuperar tu perfil en otro dispositivo.",save:"Guardar",saved:"Código guardado ✓",close:"Cerrar",later:"Más tarde",
+  setPin:"Elige un código de 4 cifras para recuperar tu perfil en otro dispositivo.",save:"Guardar",saved:"Código guardado ✓",close:"Cerrar",mem:"Recordar en este dispositivo",later:"Más tarde",
   forgot:"¿Olvidaste el código? Pídeselo a Agathe o Valentin, pueden restablecerlo.",forgotBtn:"¿Olvidaste el código? Recibir un enlace por e-mail",forgotNeed:"Escribe primero tu e-mail.",forgotSent:"Si conocemos esta dirección, te acabamos de enviar un enlace. Mira también en spam.",newPin:"Te hemos reconocido. Elige tu nuevo código de 4 cifras.",me:"Mi perfil",offline:"No se pudo conectar, inténtalo en un momento"},
  en:{title:"My profile",why:"Your profile keeps your name, your song and hearts, your secrets and your Race record, on all your devices.",
   email:"Email",code:"4-digit code",codeNew:"Choose a 4-digit code",name:"Your first name",go:"Continue",create:"Create my profile",
   newP:"New profile: what's your first name?",wrong:"Wrong code for this email.",bad:"Invalid email or code (4 digits).",needName:"Enter your first name.",
   hello:n=>`Hi ${n}! Your profile is back.`,welcome:n=>`Welcome ${n}! Your profile is created.`,logged:n=>`Signed in: ${n}`,logout:"Sign out",
-  setPin:"Choose a 4-digit code to get your profile back on another device.",save:"Save",saved:"Code saved ✓",close:"Close",later:"Later",
+  setPin:"Choose a 4-digit code to get your profile back on another device.",save:"Save",saved:"Code saved ✓",close:"Close",mem:"Remember on this device",later:"Later",
   forgot:"Forgot your code? Ask Agathe or Valentin, they can reset it.",forgotBtn:"Forgot your code? Get a link by email",forgotNeed:"Enter your email first.",forgotSent:"If we know this address, a link is on its way. Check your spam folder too.",newPin:"We know it's you. Choose your new 4-digit code.",me:"My profile",offline:"Couldn't connect, try again in a moment"}};
 const t=k=>(PT[lang]||PT.fr)[k]??PT.fr[k];
 const SALT=()=>CONFIG.PROFILE_SALT||"change-moi-2027";
@@ -39,6 +39,8 @@ const srv=()=>typeof api!=="undefined"&&api.on();
 const tell=(type,o)=>{if(srv())api.post({type,lang,...o}).catch(()=>{})};
 async function db(fn){if(!window.Live)throw new Error("live");try{await Live.hold();return await fn(Live.db)}finally{Live.release()}}
 
+/* « Mémoriser sur cet appareil » décoché : la connexion ne dure que le temps de la session */
+try{if(store.get("profTmp",false)&&!sessionStorage.getItem("av27_sess")){["prof","profN","profE","profC","profTmp"].forEach(k=>localStorage.removeItem("av27_"+k))}}catch(e){}
 const Pf={id:store.get("prof",""),name:store.get("profN",""),data:null,needPin:false,fns:[],prevKeys:[]};
 const emit=()=>{Pf.fns.forEach(f=>{try{f(Pf)}catch(e){console.warn(e)}});renderBtn()};
 
@@ -102,7 +104,7 @@ async function check(email,pin){email=String(email||"").trim().toLowerCase();if(
  const id=await idFor(email),d=await db(x=>x.get("u/"+id));if(!d||!d.pin)return"ok";return d.pin===(await pinHash(id,pin))?"ok":"wrong"}
 async function setPin(pin){if(!Pf.id||!/^\d{4}$/.test(pin))return false;const h=await pinHash(Pf.id,pin);await db(x=>x.update("u/"+Pf.id,{pin:h}));Pf.data.pin=h;Pf.needPin=false;emit();return true}
 async function update(f){Object.assign(Pf.data||(Pf.data={}),f);if(!Pf.id)return;try{await db(x=>x.update("u/"+Pf.id,f))}catch(e){}}
-function logout(){Pf.id="";Pf.name="";Pf.data=null;["prof","profN","profE","pid","nick","team","best","eggs","faceSet","photoName","mySong","votes","voiceSent","capSent"].forEach(k=>{try{localStorage.removeItem("av27_"+k)}catch(e){}});emit()}
+function logout(){Pf.id="";Pf.name="";Pf.data=null;["prof","profN","profE","profC","profTmp","pid","nick","team","best","eggs","faceSet","photoName","mySong","votes","voiceSent","capSent"].forEach(k=>{try{localStorage.removeItem("av27_"+k)}catch(e){}});emit()}
 
 /* ---------- la fenêtre « Mon profil » ---------- */
 let sheet=null,waiters=[];
@@ -116,6 +118,7 @@ function open(reason){
    <label>${t("email")}<input id="pfE" type="email" name="email" autocomplete="username" inputmode="email" value="${esc(store.get("profE","")||(typeof R!=="undefined"&&R&&R.email)||"")}"></label>
    <label>${stage==="new"?t("codeNew"):t("code")}<input id="pfC" class="pin" type="password" name="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="${stage==="new"?"new-password":"current-password"}" placeholder="••••"></label>
    ${stage==="new"?`<label class="pnew">${t("newP")}<input id="pfN" maxlength="30" autocomplete="given-name" value="${esc(knownName0())}"></label>`:""}
+   <label class="pmem"><input type="checkbox" id="pfM"${store.get("profMem",true)?" checked":""}> ${t("mem")}</label>
    <button type="submit" class="btn btn-gold" data-pf="go">${stage==="new"?t("create"):t("go")}</button>${srv()?`<button type="button" class="plink" data-pf="forgot">${t("forgotBtn")}</button>`:`<small>${t("forgot")}</small>`}`;
   sheet.innerHTML=`<form class="pcard" action="#" autocomplete="on" novalidate><button type="button" class="px" data-pf="x" aria-label="${t("close")}">×</button><span class="eyebrow">${t("title")}</span>${body}<p class="perr">${msg?esc(msg):""}</p></form>`;
   sheet.dataset.stage=stage||"";
@@ -131,8 +134,11 @@ function open(reason){
   if(a==="pin"){const v=($("#pfPin")||{}).value||"";if(await setPin(v.trim())){toast(t("saved"));close(true)}else draw("pin",t("bad"));return}
   if(a==="go"){b.disabled=true;try{
     const r=await attach($("#pfE").value,$("#pfC").value,($("#pfN")||{}).value);
+    if(r==="ok"||r==="created"){const m=!!($("#pfM")||{checked:true}).checked;store.set("profMem",m);
+     if(m){store.set("profTmp",false)}
+     else{try{localStorage.removeItem("av27_profE");sessionStorage.setItem("av27_sess","1")}catch(e){}store.set("profTmp",true)}}
     if(r==="ok"){toast(t("hello")(Pf.name));close(true)}else if(r==="created"){toast(t("welcome")(Pf.name));close(true)}
-    else if(r==="new"){const e1=$("#pfE").value,c1=$("#pfC").value;draw("new",sheet.dataset.stage==="new"?t("needName"):"");$("#pfE").value=e1;$("#pfC").value=c1;setTimeout(()=>$("#pfN")&&$("#pfN").focus(),50)}
+    else if(r==="new"){const e1=$("#pfE").value,c1=$("#pfC").value,m1=$("#pfM")&&$("#pfM").checked;draw("new",sheet.dataset.stage==="new"?t("needName"):"");$("#pfE").value=e1;$("#pfC").value=c1;if($("#pfM"))$("#pfM").checked=m1;setTimeout(()=>$("#pfN")&&$("#pfN").focus(),50)}
     else{const e1=$("#pfE").value;draw(sheet.dataset.stage,r==="wrong"?t("wrong"):t("bad"));$("#pfE").value=e1}
    }catch(err){draw(sheet.dataset.stage,t("offline"))}finally{b.disabled=false}}
  });
@@ -151,6 +157,7 @@ function renderBtn(){
  b.setAttribute("aria-label",t("me"));b.classList.toggle("on",!!Pf.id);b.classList.toggle("warn",!!Pf.id&&Pf.needPin);
 }
 
+const pCss=document.createElement("style");pCss.textContent=`.pcard label.pmem{display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:14.5px;color:var(--ink);cursor:pointer;min-height:40px}.pcard .pmem input{width:20px;height:20px;margin:0;accent-color:var(--azul-deep,#5e6b42)}`;document.head.appendChild(pCss);
 window.Profile={get id(){return Pf.id},get name(){return Pf.name},get data(){return Pf.data},get needPin(){return Pf.needPin},
  key:()=>Pf.id?"u_"+Pf.id:"",on:f=>Pf.fns.push(f),need,open,attach,check,update,setPin,idFor,logout,refresh:renderBtn,
  ready:null};
