@@ -17,13 +17,13 @@ const testMode=()=>!!(window.Live&&Live.test());
 const MT={
  fr:{week:(a,b)=>`Du ${a} au ${b}`,top:"Classement de la semaine",none:"Personne n'a encore joué. À vous !",you:"vous",
   name:"Votre prénom pour le classement",namePh:"Prénom",save:"Enregistrer",best:"Votre record",ends:d=>`Jusqu'au ${d} à minuit`,
-  offline:"Classement indisponible hors connexion.",guest:"Un invité",test:"Mode test : classement séparé de celui des invités.",simNote:"Aperçu : rien n'est enregistré."},
+  offline:"Classement indisponible hors connexion.",guest:"Un invité",test:"Mode test : classement séparé de celui des invités.",simNote:"Aperçu : rien n'est enregistré.",reg:"Ce score et vos badges ne sont retenus que sur ce téléphone. Créez votre profil (e-mail + code) pour les garder sur tous vos appareils.",regBtn:"Créer mon profil"},
  es:{week:(a,b)=>`Del ${a} al ${b}`,top:"Clasificación de la semana",none:"Nadie ha jugado todavía. ¡Te toca!",you:"tú",
   name:"Tu nombre para la clasificación",namePh:"Nombre",save:"Guardar",best:"Tu récord",ends:d=>`Hasta el ${d} a medianoche`,
-  offline:"Clasificación no disponible sin conexión.",guest:"Un invitado",test:"Modo prueba: clasificación separada de la de los invitados.",simNote:"Vista previa: no se guarda nada."},
+  offline:"Clasificación no disponible sin conexión.",guest:"Un invitado",test:"Modo prueba: clasificación separada de la de los invitados.",simNote:"Vista previa: no se guarda nada.",reg:"Esta puntuación y tus insignias solo se guardan en este teléfono. Crea tu perfil (e-mail + código) para conservarlas en todos tus dispositivos.",regBtn:"Crear mi perfil"},
  en:{week:(a,b)=>`From ${a} to ${b}`,top:"This week's leaderboard",none:"Nobody has played yet. Your turn!",you:"you",
   name:"Your first name for the leaderboard",namePh:"First name",save:"Save",best:"Your best",ends:d=>`Until midnight on ${d}`,
-  offline:"Leaderboard unavailable offline.",guest:"A guest",test:"Test mode: separate from the guests' leaderboard.",simNote:"Preview: nothing is saved."}};
+  offline:"Leaderboard unavailable offline.",guest:"A guest",test:"Test mode: separate from the guests' leaderboard.",simNote:"Preview: nothing is saved.",reg:"This score and your badges are only kept on this phone. Create your profile (email + code) to keep them on all your devices.",regBtn:"Create my profile"}};
 const mt=k=>(MT[lang]||MT.fr)[k]??MT.fr[k];
 const dFmt=s=>new Intl.DateTimeFormat({fr:"fr-FR",es:"es-ES",en:"en-GB"}[lang]||"fr-FR",{timeZone:"Europe/Madrid",day:"numeric",month:"long"}).format(new Date(s));
 
@@ -103,9 +103,11 @@ function paintBoard(g){
 }
 
 /* prénom demandé une fois, si le site ne le connaît pas encore */
+function regHint(){if(!(window.Profile&&window.Live)||Profile.id)return"";return `<p class="mjreg">${mt("reg")} <button type="button" class="btn btn-gold" data-mjreg>${mt("regBtn")}</button></p>`}
+document.addEventListener("click",e=>{if(e.target.closest("[data-mjreg]")){e.preventDefault();if(window.Profile)Profile.open()}});
 function nameForm(after){
- if(myName())return"";
- return `<form class="mjname"><label>${mt("name")}<input maxlength="20" autocomplete="given-name" placeholder="${mt("namePh")}"></label><button class="btn btn-gold">${mt("save")}</button></form>`;
+ if(myName())return regHint();
+ return `<form class="mjname"><label>${mt("name")}<input maxlength="20" autocomplete="given-name" placeholder="${mt("namePh")}"></label><button class="btn btn-gold">${mt("save")}</button></form>`+regHint();
 }
 document.addEventListener("submit",e=>{const f=e.target.closest(".mjname");if(!f)return;e.preventDefault();e.stopPropagation();
  const v=f.querySelector("input").value.trim();if(!v)return;store.set("mjName",v.slice(0,20));
@@ -131,11 +133,13 @@ function ensure(){
 }
 try{const s=JSON.parse(localStorage.getItem("av27_sub"));if(/^mj-/.test(s))ensure.want=s}catch(e){}
 if(typeof renderAll==="function"){const r0=window.renderAll;window.renderAll=function(){const r=r0.apply(this,arguments);ensure();GAMES.forEach(g=>{if(g.refresh&&live(g))g.refresh()});return r}}
+if(window.Live&&Live.setTest){const t0=Live.setTest;Live.setTest=function(){const r=t0.apply(this,arguments);try{ensure()}catch(e){}return r}}
 if(typeof showSub==="function"){const s0=window.showSub;window.showSub=function(k){const r=s0.apply(this,arguments);const g=GAMES.find(x=>x.sub===k);if(g&&live(g))loadBoard(g);return r}}
 
 /* ---------- style commun ---------- */
 const css=document.createElement("style");css.textContent=`
 .mjnote{margin:10px 0 0;font-size:13.5px}
+.mjreg{margin:12px 0 0;font-size:13.5px;color:var(--ink-soft)}.mjreg .btn{display:block;margin:8px auto 0}
 .mjname{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:12px 0 0}
 .mjname label{flex:1;min-width:160px;font-size:13px;color:var(--ink-soft)}
 .mjname input{display:block;width:100%;margin-top:4px}

@@ -33,15 +33,15 @@ const ico=(k,cls)=>`<svg class="${cls||""}" viewBox="0 0 24 24" fill="none" stro
 const BT={
  fr:{title:"Mes badges",n:(a,b)=>`${a} sur ${b}`,tapHint:"Touchez un badge pour voir le podium.",locked:"À découvrir",closed:"Plus disponible",earned:d=>`Gagné le ${d}`,
   have:n=>n===0?"Personne ne l'a encore : la première place est libre.":n===1?"1 invité l'a.":`${n} invités l'ont.`,guest:"Un invité",you:"vous",
-  newK:"Nouveau badge",loading:"Chargement du podium…",offline:"Podium indisponible hors connexion.",close:"Fermer",prog:(a,b)=>`Où vous en êtes : ${a}/${b}`,
+  newK:"Nouveau badge",reg:"Créez votre profil (e-mail + code, en haut à droite) pour garder vos badges sur tous vos appareils.",loading:"Chargement du podium…",offline:"Podium indisponible hors connexion.",close:"Fermer",prog:(a,b)=>`Où vous en êtes : ${a}/${b}`,
   keep:"Vos badges sont gardés sur ce téléphone. Connectez-vous pour les retrouver partout et entrer au podium avec votre prénom.",maries:"Vous êtes les mariés : vos badges ne comptent pas pour le podium."},
  es:{title:"Mis insignias",n:(a,b)=>`${a} de ${b}`,tapHint:"Toca una insignia para ver el podio.",locked:"Por descubrir",closed:"Ya no disponible",earned:d=>`Conseguida el ${d}`,
   have:n=>n===0?"Nadie la tiene todavía: el primer puesto está libre.":n===1?"La tiene 1 invitado.":`La tienen ${n} invitados.`,guest:"Un invitado",you:"tú",
-  newK:"Nueva insignia",loading:"Cargando el podio…",offline:"Podio no disponible sin conexión.",close:"Cerrar",prog:(a,b)=>`Llevas: ${a}/${b}`,
+  newK:"Nueva insignia",reg:"Crea tu perfil (e-mail + código, arriba a la derecha) para conservar tus insignias en todos tus dispositivos.",loading:"Cargando el podio…",offline:"Podio no disponible sin conexión.",close:"Cerrar",prog:(a,b)=>`Llevas: ${a}/${b}`,
   keep:"Tus insignias se guardan en este teléfono. Conéctate para tenerlas en todas partes y entrar en el podio con tu nombre.",maries:"Sois los novios: vuestras insignias no cuentan para el podio."},
  en:{title:"My badges",n:(a,b)=>`${a} of ${b}`,tapHint:"Tap a badge to see the podium.",locked:"To discover",closed:"No longer available",earned:d=>`Earned on ${d}`,
   have:n=>n===0?"Nobody has it yet: first place is up for grabs.":n===1?"1 guest has it.":`${n} guests have it.`,guest:"A guest",you:"you",
-  newK:"New badge",loading:"Loading the podium…",offline:"Podium unavailable offline.",close:"Close",prog:(a,b)=>`Your progress: ${a}/${b}`,
+  newK:"New badge",reg:"Create your profile (email + code, top right) to keep your badges on all your devices.",loading:"Loading the podium…",offline:"Podium unavailable offline.",close:"Close",prog:(a,b)=>`Your progress: ${a}/${b}`,
   keep:"Your badges are kept on this phone. Sign in to find them everywhere and join the podium with your first name.",maries:"You're the couple: your badges don't count for the podium."}};
 const t=k=>(BT[lang]||BT.fr)[k]??BT.fr[k];
 const L3=(fr,es,en)=>({fr,es,en});
@@ -208,11 +208,13 @@ function card(id){const b=byId(id);
  const old=document.querySelector(".eggcard");if(old)old.remove();
  const el=document.createElement("div");el.className="eggcard bnewcard";el.setAttribute("role","status");
  el.innerHTML=`<div class="eg-spark">${Array.from({length:12},(_,i)=>`<i style="--a:${i*30}deg"></i>`).join("")}</div>${medal(b)}
-  <div class="eg-txt"><small>${t("newK")}</small><b>${esc(pick(b.name))}</b></div>`;
+  <div class="eg-txt"><small>${t("newK")}</small><b>${esc(pick(b.name))}</b>${b.how?`<span class="eg-how">${esc(pick(b.how))}</span>`:""}${noProfile()?`<span class="eg-reg">${esc(t("reg"))}</span>`:""}</div>`;
  document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add("on"));try{navigator.vibrate&&navigator.vibrate([20,40,60])}catch(e){}
  const close=()=>{el.classList.remove("on");setTimeout(()=>el.remove(),500)};
- el.addEventListener("click",()=>{close();if(window.Profile)Profile.open();setTimeout(()=>detail(id),350)});setTimeout(close,4200);
+ el.addEventListener("click",()=>{close();if(window.Profile)Profile.open();setTimeout(()=>detail(id),350)});setTimeout(close,(b.how?7000:4200)+(noProfile()?2500:0));
 }
+function noProfile(){return !!(window.Profile&&window.Live&&!Profile.id)}
+const egCss=document.createElement("style");egCss.textContent=`.eg-how{font:400 13.5px/1.35 var(--body);color:#4a3f2a}.eg-reg{font:500 12.5px/1.35 var(--body);color:#8a6a1f;margin-top:3px}`;document.head.appendChild(egCss);
 
 /* petit point sur l'icône du profil */
 function dot(){const b=document.querySelector(".hero .topbar .pbtn");if(b)b.classList.toggle("bnew",unseenB.size>0);
