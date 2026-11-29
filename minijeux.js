@@ -1165,7 +1165,7 @@ const css=document.createElement("style");css.textContent=`
 (function(){
 const MJ=window.MiniJeux,g=MJ.GAMES.find(x=>x.id==="sevillanas");if(!g)return;
 const W=360,H=480,LY=428,TX=58,PX=86,FLOOR=352,S=1.28;
-const BPM=[100,112,124,138],PERF=.075,GOOD=.15,COUNT=6,BARS=8,AFTER=5;
+const BPM=[100,112,124,138],PERF=.075,GOOD=.15,REM=.05,COUNT=6,BARS=8,AFTER=5,GTR=1.2;
 const T={
  fr:{intro:"Esprit Feria : dansez une sevillana dans la caseta ! Touchez l'écran au moment où chaque éventail arrive dans le cercle, comme des palmas, au compás à 3 temps (le grand éventail marque le temps fort). Quatre coplas, de plus en plus vives. Mettez le son si vous pouvez.",
   play:"Bailar",again:"Rejouer",score:"Score",copla:"Copla",sound:"Son",hint:"Touchez l'écran au passage de chaque éventail",
@@ -1278,7 +1278,7 @@ function palma(at,v){const s=AC.createBufferSource();s.buffer=NB;const f=AC.crea
  gn.gain.setValueAtTime(0,at);gn.gain.linearRampToValueAtTime(v,at+.002);gn.gain.exponentialRampToValueAtTime(.001,at+.1);s.connect(f);f.connect(gn);gn.connect(MS);s.start(at);s.stop(at+.12)}
 function pluck(at,fq,v,len){const o=AC.createOscillator();o.type="triangle";o.frequency.value=fq;const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.setValueAtTime(fq*9,at);lp.frequency.exponentialRampToValueAtTime(fq*1.6,at+len);
  const gn=AC.createGain();gn.gain.setValueAtTime(0,at);gn.gain.linearRampToValueAtTime(v,at+.004);gn.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(lp);lp.connect(gn);gn.connect(MS);o.start(at);o.stop(at+len+.05)}
-function strum(at,e){const ch=F[e.ch],from=e.bass?0:2;for(let i=from;i<ch.length;i++)pluck(at+(i-from)*.013,ch[i],e.v*(i?1:1.4),e.ring?1.8:(e.bass?1:.5))}
+function strum(at,e){const ch=F[e.ch],from=e.bass?0:2;for(let i=from;i<ch.length;i++)pluck(at+(i-from)*.013,ch[i],GTR*e.v*(i?1:1.4),e.ring?1.8:(e.bass?1:.5))}
 function aT(tt){const lat=(AC.outputLatency||AC.baseLatency||0);return Math.max(AC.currentTime,G.a0+tt-lat)}
 function schedule(){if(!AC||!G.on||muted())return;while(G.ai<G.A.length&&G.A[G.ai].t<G.t+.3){const e=G.A[G.ai++];if(e.t<G.t-.05)continue;const at=aT(e.t);if(e.k==="p")palma(at,e.v);else strum(at,e)}}
 
@@ -1288,10 +1288,10 @@ function idle(){G={on:false,end:false,t:0,score:0,combo:0,maxc:0,p:0,b:0,m:0,ni:
 function copla(tt){return G.C.find(c=>tt>=c.start&&tt<c.end)||null}
 function pop(s,col,big){G.pops.push({s,col,t:G.t,big:!!big})}
 function trip(){G.tripW=G.t;if(Math.random()<.5)G.tripM=G.t;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}
-function grade(n,q){
+function grade(n,q,dt){
  const base=(n.rem?300:n.big?150:100)/(q===2?1:2);G.combo++;G.maxc=Math.max(G.maxc,G.combo);
  G.score+=Math.round(base*(1+Math.min(G.combo,30)/30));q===2?G.p++:G.b++;
- if(n.rem){G.rem[n.c]=q===2;pop(q===2?"¡Olé!":"¡Bien!",q===2?K.rust:K.gold,true)}
+ if(n.rem){G.rem[n.c]=dt<=REM;pop(q===2?"¡Olé!":"¡Bien!",q===2?K.rust:K.gold,true)}
  else if(G.combo>0&&G.combo%16===0)pop("¡Olé!",K.rust,true);
  else pop(q===2?"¡Eso es!":"Bien",q===2?K.olive:K.gold);
 }
@@ -1300,7 +1300,7 @@ function hit(){
  if(!G||!G.on)return;const tt=(clock()-G.p0)/1000;
  if(AC&&!muted())palma(AC.currentTime,.42);
  let bn=null,bd=9;for(let i=G.ni;i<G.N.length;i++){const n=G.N[i];if(n.t-tt>GOOD)break;if(n.done)continue;const d=Math.abs(n.t-tt);if(d<=GOOD&&d<bd){bd=d;bn=n}}
- if(bn){bn.done=true;grade(bn,bd<=PERF?2:1);return}
+ if(bn){bn.done=true;grade(bn,bd<=PERF?2:1,bd);return}
  const c=copla(tt);if(!c)return;
  if(tt>=c.sil){G.broke=true;fault();return}
  if(tt>=c.notes-GOOD)fault();
