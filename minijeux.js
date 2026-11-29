@@ -34,7 +34,8 @@ const GAMES=[
  {id:"caramelos",sub:"mj-caramelos",from:"2027-01-01T00:00:00+01:00",to:"2027-01-08T00:00:00+01:00",label:L3("Reyes","Reyes","Reyes"),img:"img/drape/jeu-caramelos.svg",ready:true},
  {id:"andalucia",sub:"mj-28f",from:"2027-02-22T00:00:00+01:00",to:"2027-03-01T00:00:00+01:00",label:L3("28-F","28-F","28-F"),img:"img/drape/jeu-28f.svg",ready:true},
  {id:"santacruz",sub:"mj-santacruz",from:"2027-03-22T00:00:00+01:00",to:"2027-03-29T00:00:00+02:00",label:L3("Santa Cruz","Santa Cruz","Santa Cruz"),img:"img/drape/jeu-santacruz.svg",ready:true},
- {id:"sevillanas",sub:"mj-sevillanas",from:"2027-04-12T00:00:00+02:00",to:"2027-04-19T00:00:00+02:00",label:L3("Sevillanas","Sevillanas","Sevillanas"),img:"img/drape/jeu-sevillanas.svg",ready:true}
+ {id:"sevillanas",sub:"mj-sevillanas",from:"2027-04-12T00:00:00+02:00",to:"2027-04-19T00:00:00+02:00",label:L3("Sevillanas","Sevillanas","Sevillanas"),img:"img/drape/jeu-sevillanas.svg",ready:true},
+ {id:"cruz",sub:"mj-cruz",from:"2027-04-28T00:00:00+02:00",to:"2027-05-06T00:00:00+02:00",label:L3("Cruces","Cruces","Cruces"),img:"img/drape/jeu-cruzdemayo.svg",ready:true}
 ];
 const live=g=>g.ready&&!!g.mount&&(testMode()||(at(g.from)&&!at(g.to)));
 window.MINIGAMES_ACTIVE=()=>GAMES.filter(live).map(g=>({id:g.id,sub:g.sub}));
@@ -45,6 +46,7 @@ window.MG_ICONS={
  blancoyverde:'<path d="M5 21V3.5"/><path d="M5 4.5h14v11H5"/><path d="M5 8.2h14M5 11.8h14"/><circle cx="12" cy="10" r="1.3"/>',
  hilo:'<circle cx="7.5" cy="16.5" r="4.5"/><path d="M3.6 14.6c2.2 1.4 5.6 1.4 7.8 0M3.2 17.6c2.6 1.4 6.4 1.4 8.6 0M6.2 12.2c-1 2.8-1 6.4.6 8.8"/><path d="M11.4 14.2c2.6-1 2-4.4 4.6-4.6s2.6 2.6 4.2 1.4-1-4.6.6-6.4"/>',
  ole:'<path d="M12 19.5L4.2 9.6a11 11 0 0 1 15.6 0z"/><path d="M12 19.5L8.4 6.4M12 19.5V5.4M12 19.5l3.6-13.1"/><circle cx="12" cy="19.5" r="1.2"/><path d="M17.5 21.5h3M19 20v3"/>',
+ lupa:'<circle cx="10" cy="10" r="6"/><path d="M14.4 14.4L21 21"/><path d="M7.4 8.2a3 3 0 0 1 2.6-1.6"/>',
  pastorcillo:'<path d="M8 21V9.5a3.5 3.5 0 0 1 7 0v.8"/><path d="M15 10.3v1.2"/><path d="M5 21h10"/><path d="M18 3.2l.7 1.6 1.7.2-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z"/>'
 };
 const BADGES=[
@@ -57,7 +59,9 @@ const BADGES=[
  {id:"hilo",game:"santacruz",ico:"hilo",name:L3("Le Fil d'Ariane","El hilo de Ariadna","Ariadne's Thread"),
   how:L3("Sortir du labyrinthe de Santa Cruz sans jamais revenir sur ses pas.","Salir del laberinto de Santa Cruz sin volver nunca sobre tus pasos.","Get out of the Santa Cruz maze without ever retracing your steps.")},
  {id:"ole",game:"sevillanas",ico:"ole",name:L3("Olé tu arte","Olé tu arte","Olé tu arte"),
-  how:L3("Réussir le remate des 4 coplas : le dernier temps pile, puis plus un geste pendant le silence.","Clavar el remate de las 4 coplas: el último tiempo justo, y ni un gesto durante el silencio.","Nail the remate of all 4 coplas: the last beat spot on, then not a single move during the silence.")}
+  how:L3("Réussir le remate des 4 coplas : le dernier temps pile, puis plus un geste pendant le silence.","Clavar el remate de las 4 coplas: el último tiempo justo, y ni un gesto durante el silencio.","Nail the remate of all 4 coplas: the last beat spot on, then not a single move during the silence.")},
+ {id:"sherlock",game:"cruz",ico:"lupa",name:L3("Sherlock de Triana","Sherlock de Triana","Sherlock de Triana"),
+  how:L3("Résoudre une affaire du mantón en n'écoutant que 3 témoins au plus, sans fausse accusation.","Resolver un caso del mantón escuchando como mucho a 3 testigos, sin ninguna acusación falsa.","Solve a mantón case hearing 3 witnesses at most, with no wrong accusation.")}
 ];
 function addBadges(){const B=window.BADGES_LIST;if(!B)return;
  BADGES.forEach(b=>{const g=GAMES.find(x=>x.id===b.game);if(!g||!g.ready||B.some(x=>x.id===b.id))return;B.push({...b,from:()=>g.from,until:()=>g.to})})}
@@ -1402,5 +1406,283 @@ const css=document.createElement("style");css.textContent=`
 .svsnd[aria-pressed="false"]{text-decoration:line-through;opacity:.6}
 .svcv{display:block;width:100%;height:auto;aspect-ratio:3/4;user-select:none;-webkit-user-select:none;outline:0;box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(94,80,50,.08)}
 .sub.mj.playing .svcv{touch-action:none}
+`;document.head.appendChild(css);
+})();
+/* =====================================================================
+   CRUZ DE MAYO · 28 avril - 5 mai 2027
+   Énigme : « ¿Quién robó el mantón? ». Le matin du 3 mai, le mantón de la croix
+   du patio a disparu. On interroge les voisins (chacun dit deux choses, toujours
+   vraies), on relève l'indice laissé sur la croix, puis on accuse : qui, et où
+   est caché le mantón. Chaque partie tire une nouvelle affaire, à solution unique.
+   Une fausse accusation coûte 30 secondes. Le classement garde le meilleur temps.
+   ===================================================================== */
+(function(){
+const MJ=window.MiniJeux,g=MJ.GAMES.find(x=>x.id==="cruz");if(!g)return;
+const W=360,H=330,PEN=30000;
+const NAMES=["Doña Remedios","Don Evaristo","Lola","Curro","Rocío","Canelo"];
+const CAT=5;
+const T={
+ fr:{intro:"Le matin du 3 mai, le mantón qui drapait la croix du patio a disparu ! Six suspects : touchez-les pour les interroger (ils disent toujours la vérité, même le coupable), touchez la croix pour relever l'indice, puis accusez : qui l'a pris, et où l'a-t-il caché ? Chaque partie est une nouvelle affaire. Une fausse accusation coûte 30 secondes.",
+  play:"Mener l'enquête",again:"Nouvelle affaire",role:["la propriétaire","le sacristain","la fleuriste","le guitariste","la petite voisine","le chat"],
+  ask:"Interroger",heard:n=>`Témoins entendus : ${n}`,note:"Carnet",noteEmpty:"Touchez un suspect ou la croix pour commencer.",
+  who:"Qui a pris le mantón ?",where:"Où est-il caché ?",accuse:"Accuser",pick:"Choisissez un suspect et une cachette.",
+  wrong:"Ce n'est pas ça… +30 s",done:"Affaire résolue",reveal:(c,p)=>`C'était ${c} : le mantón était caché ${p}.`,
+  rec:"Nouveau record !",notRec:t=>`Votre record reste ${t}.`,pen:n=>n?`${n} fausse${n>1?"s":""} accusation${n>1?"s":""} : +${n*30} s`:"Aucune fausse accusation",
+  tr:["cire","terre","pétales rouges","chaux"],trTag:x=>`Traces : ${x}`,
+  clue:["Sur le damas de la croix : une goutte de cire. Le voleur avait de la cire sur les mains.","Sur le damas de la croix : une trace de terre. Le voleur avait de la terre sur lui.","Au pied de la croix : un pétale rouge écrasé. Le voleur avait des pétales sur lui.","Sur le bois de la croix : une trace blanche de chaux. Le voleur avait de la chaux sur lui."],
+  pl:["le puits","la fontaine","l'escalier","les pots de fleurs","la terrasse"],
+  hid:["dans le puits","au fond de la fontaine","sous l'escalier","derrière les pots de fleurs","sur la terrasse, sous le linge"],
+  no:[["J'ai tiré de l'eau du puits ce matin : pas de mantón dedans.","Le couvercle du puits n'a pas bougé de la matinée, j'en suis sûr{e|}."],
+   ["J'ai nettoyé la fontaine à l'aube : il n'y avait rien dedans.","J'ai bu à la fontaine il y a un instant, rien au fond."],
+   ["J'ai balayé sous l'escalier tout à l'heure : rien.","Je me suis assis{e|} sur les marches de l'escalier toute la matinée, personne n'y a rien caché."],
+   ["J'ai arrosé tous les pots de fleurs : rien derrière.","J'ai compté les pots de fleurs pour la fête, il n'y a rien derrière."],
+   ["J'ai étendu le linge sur la terrasse : il n'y a rien là-haut.","Je viens de la terrasse, il n'y a que des draps."]],
+  ali:[x=>`J'ai vu ${x} à la messe de midi, du début à la fin.`,x=>`${x} m'a aidé{e|} à porter les bancs de la paroisse toute la matinée.`,x=>`${x} était au marché de la Encarnación quand le mantón a disparu.`,x=>`J'ai pris le café avec ${x} pendant toute la matinée.`],
+  aliKid:x=>`J'ai joué à la corde avec ${x} toute la matinée.`,
+  miau:"Miaou."},
+ es:{intro:"¡La mañana del 3 de mayo, el mantón que vestía la cruz del patio ha desaparecido! Seis sospechosos: tócalos para interrogarlos (siempre dicen la verdad, incluso el culpable), toca la cruz para ver el indicio y luego acusa: ¿quién se lo llevó y dónde lo escondió? Cada partida es un caso nuevo. Una acusación falsa cuesta 30 segundos.",
+  play:"Investigar",again:"Caso nuevo",role:["la dueña","el sacristán","la florista","el guitarrista","la niña del patio","el gato"],
+  ask:"Interrogar",heard:n=>`Testigos escuchados: ${n}`,note:"Cuaderno",noteEmpty:"Toca a un sospechoso o la cruz para empezar.",
+  who:"¿Quién se llevó el mantón?",where:"¿Dónde está escondido?",accuse:"Acusar",pick:"Elige un sospechoso y un escondite.",
+  wrong:"No es eso… +30 s",done:"Caso resuelto",reveal:(c,p)=>`Fue ${c}: el mantón estaba escondido ${p}.`,
+  rec:"¡Nuevo récord!",notRec:t=>`Tu récord sigue siendo ${t}.`,pen:n=>n?`${n} acusaci${n>1?"ones falsas":"ón falsa"}: +${n*30} s`:"Ninguna acusación falsa",
+  tr:["cera","tierra","pétalos rojos","cal"],trTag:x=>`Rastros: ${x}`,
+  clue:["Sobre el damasco de la cruz: una gota de cera. El ladrón tenía cera en las manos.","Sobre el damasco de la cruz: una mancha de tierra. El ladrón llevaba tierra encima.","Al pie de la cruz: un pétalo rojo aplastado. El ladrón llevaba pétalos encima.","Sobre la madera de la cruz: una mancha blanca de cal. El ladrón llevaba cal encima."],
+  pl:["el pozo","la fuente","la escalera","las macetas","la azotea"],
+  hid:["en el pozo","en el fondo de la fuente","debajo de la escalera","detrás de las macetas","en la azotea, bajo la ropa tendida"],
+  no:[["He sacado agua del pozo esta mañana: ahí dentro no hay ningún mantón.","La tapa del pozo no se ha movido en toda la mañana, estoy segur{a|o}."],
+   ["He limpiado la fuente al amanecer: no había nada dentro.","Acabo de beber en la fuente y no hay nada en el fondo."],
+   ["He barrido debajo de la escalera hace un rato: nada.","He estado sentad{a|o} en los escalones toda la mañana y nadie ha escondido nada ahí."],
+   ["He regado todas las macetas: detrás no hay nada.","He contado las macetas para la fiesta y detrás no hay nada."],
+   ["He tendido la ropa en la azotea: allí arriba no hay nada.","Vengo de la azotea y allí solo hay sábanas."]],
+  ali:[x=>`Vi a ${x} en la misa de doce, de principio a fin.`,x=>`${x} me ayudó a cargar los bancos de la parroquia toda la mañana.`,x=>`${x} estaba en el mercado de la Encarnación cuando desapareció el mantón.`,x=>`Me tomé el café con ${x} durante toda la mañana.`],
+  aliKid:x=>`Estuve jugando a la comba con ${x} toda la mañana.`,
+  miau:"Miau."},
+ en:{intro:"On the morning of 3 May, the mantón draped over the patio's cross has vanished! Six suspects: tap them to question them (they always tell the truth, even the culprit), tap the cross to find the clue, then accuse: who took it, and where did they hide it? Every game is a new case. A wrong accusation costs 30 seconds.",
+  play:"Investigate",again:"New case",role:["the landlady","the sacristan","the florist","the guitarist","the little girl next door","the cat"],
+  ask:"Question",heard:n=>`Witnesses heard: ${n}`,note:"Notebook",noteEmpty:"Tap a suspect or the cross to begin.",
+  who:"Who took the mantón?",where:"Where is it hidden?",accuse:"Accuse",pick:"Pick a suspect and a hiding place.",
+  wrong:"That's not it… +30 s",done:"Case solved",reveal:(c,p)=>`It was ${c}: the mantón was hidden ${p}.`,
+  rec:"New record!",notRec:t=>`Your record is still ${t}.`,pen:n=>n?`${n} wrong accusation${n>1?"s":""}: +${n*30} s`:"No wrong accusations",
+  tr:["wax","soil","red petals","whitewash"],trTag:x=>`Traces: ${x}`,
+  clue:["On the damask of the cross: a drop of wax. The thief had wax on their hands.","On the damask of the cross: a smear of soil. The thief had soil on them.","At the foot of the cross: a crushed red petal. The thief had petals on them.","On the wood of the cross: a white smear of whitewash. The thief had whitewash on them."],
+  pl:["the well","the fountain","the staircase","the flowerpots","the roof terrace"],
+  hid:["in the well","at the bottom of the fountain","under the staircase","behind the flowerpots","on the roof terrace, under the washing"],
+  no:[["I drew water from the well this morning: no mantón in there.","The lid of the well hasn't moved all morning, I'm sure of it."],
+   ["I cleaned the fountain at dawn: there was nothing in it.","I just drank from the fountain, nothing at the bottom."],
+   ["I swept under the staircase a moment ago: nothing.","I sat on the stairs all morning, nobody hid anything there."],
+   ["I watered all the flowerpots: nothing behind them.","I counted the flowerpots for the party, there's nothing behind them."],
+   ["I hung the washing on the roof terrace: nothing up there.","I've just come down from the roof terrace, there are only sheets."]],
+  ali:[x=>`I saw ${x} at the noon Mass, from start to finish.`,x=>`${x} helped me carry the parish benches all morning.`,x=>`${x} was at the Encarnación market when the mantón disappeared.`,x=>`I had coffee with ${x} all morning long.`],
+  aliKid:x=>`I played skipping rope with ${x} all morning.`,
+  miau:"Meow."}};
+const t=k=>(T[lang]||T.fr)[k]??T.fr[k];
+g.lower=true;
+g.fmt=ms=>{const s=ms/1000;return s<60?s.toFixed(1).replace(".",lang==="en"?".":",")+" s":Math.floor(s/60)+" min "+String(Math.floor(s%60)).padStart(2,"0")};
+const C={paper:"#efe6d6",wall:"#fbf8f2",wall2:"#e6dccb",olive:"#5e6b42",olive2:"#6d7a4e",gold:"#c29a6b",gold2:"#a8814f",ink:"#2b2a28",red:"#c4553e",red2:"#a0423a",cream2:"#d9cdb6",wood:"#b89a72",wood2:"#9a7c55",blue:"#5f7d8c",skin:"#e8c8a4",skin2:"#c99d74",flame:"#e0a54a"};
+function rngNew(){return window.Live&&Live.rng?Live.rng((Math.random()*4294967295)>>>0):Math.random}
+/* el gato: seuls certains indices lui vont (pas de cire, pas de chaux) */
+const CAT_TR=[1,2];
+
+/* ---------- l'affaire : tirée au hasard, solution unique ---------- */
+/* un fait = {a:x} (x a un alibi) ou {n:p} (le mantón n'est pas en p) ; tous vrais */
+function makeCase(r){
+ const ri=n=>Math.floor(r()*n),shuf=a=>{for(let i=a.length-1;i>0;i--){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+ for(let tries=0;tries<200;tries++){
+  const cul=ri(6),place=ri(5),k=2+ri(2);
+  const tc=cul===CAT?CAT_TR[ri(2)]:ri(4);
+  const others=shuf([0,1,2,3,4,5].filter(s=>s!==cul&&(s!==CAT||CAT_TR.includes(tc))));
+  const share=others.slice(0,k-1),tr=[];
+  for(let s=0;s<6;s++){if(s===cul||share.includes(s)){tr[s]=tc;continue}
+   const pool=(s===CAT?CAT_TR:[0,1,2,3]).filter(x=>x!==tc);tr[s]=pool[ri(pool.length)]}
+  const need=[...share.map(x=>({a:x})),...[0,1,2,3,4].filter(p=>p!==place).map(p=>({n:p}))];
+  /* un trio de témoins humains qui suffit, à lui seul, pour le badge */
+  const humans=[0,1,2,3,4],trio=shuf(humans.slice()).slice(0,3),rest=humans.filter(h=>!trio.includes(h));
+  const noiseA=s=>[0,1,2,3,4,5].filter(x=>x!==cul&&x!==s&&!share.includes(x)&&tr[x]!==tc);
+  const facts={};humans.forEach(h=>facts[h]=[]);
+  const slots=shuf(need.slice());let ok=true;
+  /* répartir les faits nécessaires dans le trio (2 par témoin, jamais son propre alibi) */
+  for(const f of slots){const cand=trio.filter(h=>facts[h].length<2&&f.a!==h);if(!cand.length){ok=false;break}
+   cand.sort((a,b)=>facts[a].length-facts[b].length);facts[cand[0]].push(f)}
+  if(!ok)continue;
+  const fill=h=>{while(facts[h].length<2){const na=noiseA(h);
+   const f=(na.length&&r()<.55)?{a:na[ri(na.length)]}:{n:[0,1,2,3,4].filter(p=>p!==place)[ri(4)]};
+   if(facts[h].some(x=>x.a===f.a&&x.n===f.n))continue;facts[h].push(f)}};
+  trio.forEach(fill);
+  /* les deux autres : un fait utile (déjà dit ailleurs) + du bruit */
+  rest.forEach(h=>{const u=need.filter(f=>f.a!==h);facts[h].push(u[ri(u.length)]);fill(h)});
+  humans.forEach(h=>shuf(facts[h]));
+  /* variante de phrase tirée une fois par fait */
+  const say={};humans.forEach(h=>say[h]=facts[h].map(f=>({...f,v:ri(f.a!=null?4:2)})));
+  return{cul,place,tr,tc,say,trio};
+ }
+ return null;
+}
+const FEM=[1,0,1,0,1];
+function factText(f,s){const x=f.a!=null?(s===4&&f.v===3?t("aliKid"):t("ali")[f.v])(NAMES[f.a]):t("no")[f.n][f.v];return x.replace(/\{([^|}]*)\|([^}]*)\}/g,(m,a,b)=>FEM[s]?a:b)}
+
+/* ---------- dessins ---------- */
+const n1=v=>+v.toFixed(1);
+function figure(s,big){
+ /* portraits 64×64, même famille de traits que les vignettes */
+ const k=big?1:1;let o="";
+ const head=(x,y,hair)=>`<circle cx="${x}" cy="${y}" r="8.5" fill="${C.skin}"/>`+hair;
+ if(s===0)o=`<path d="M16 64l4-26h24l4 26z" fill="${C.ink}"/><path d="M22 40l10 8 10-8" fill="none" stroke="${C.gold}" stroke-width="1.4"/>`+head(32,26,`<path d="M23 24a9 9 0 0 1 18 0c-3-3-15-3-18 0z" fill="${C.ink}"/><path d="M24 14q8-10 16 0l-2 4h-12z" fill="${C.ink}"/><path d="M22 20q10 12 20 0" fill="none" stroke="${C.ink}" stroke-width="1"/>`)+`<circle cx="32" cy="50" r="2" fill="${C.red}"/>`;
+ if(s===1)o=`<path d="M17 64l5-26h20l5 26z" fill="${C.ink}"/><rect x="28" y="37" width="8" height="3" fill="${C.wall}"/><path d="M32 44v14M27 49h10" stroke="${C.gold}" stroke-width="1.4"/>`+head(32,26,`<path d="M24 22a8.5 8.5 0 0 1 16 0" fill="none" stroke="#8a8478" stroke-width="2.4"/><circle cx="28.5" cy="27" r="2.4" fill="none" stroke="${C.ink}" stroke-width=".8"/><circle cx="35.5" cy="27" r="2.4" fill="none" stroke="${C.ink}" stroke-width=".8"/>`);
+ if(s===2)o=`<path d="M17 64l5-26h20l5 26z" fill="${C.olive}"/><path d="M23 46h18v18H23z" fill="${C.wall}"/><circle cx="28" cy="52" r="2" fill="${C.red}"/><circle cx="35" cy="56" r="2" fill="${C.red}"/><circle cx="31" cy="60" r="1.6" fill="${C.wall2}"/>`+head(32,26,`<path d="M23 27a9 9 0 0 1 18-2c0-8-18-9-18 2z" fill="#6b4a32"/><circle cx="39" cy="19" r="3" fill="${C.red}"/>`);
+ if(s===3)o=`<path d="M18 64l5-26h18l5 26z" fill="${C.blue}"/><ellipse cx="25" cy="54" rx="9" ry="7" fill="${C.wood}" transform="rotate(-30 25 54)"/><circle cx="25" cy="54" r="2.2" fill="${C.ink}"/><path d="M30 50l16-18" stroke="${C.wood2}" stroke-width="2.6"/>`+head(32,26,`<path d="M23 25c0-10 18-10 18 0c-2-4-6-5-9-5s-7 1-9 5z" fill="${C.ink}"/><path d="M26 31q6 3 12 0" fill="none" stroke="#6b4a32" stroke-width="1.6"/>`);
+ if(s===4)o=`<path d="M20 64q2-12 4-20h16q2 8 4 20z" fill="${C.red}"/><circle cx="26" cy="54" r="1.6" fill="${C.wall}"/><circle cx="33" cy="58" r="1.6" fill="${C.wall}"/><circle cx="38" cy="50" r="1.6" fill="${C.wall}"/><path d="M20 64q6-5 12 0q6-5 12 0" fill="${C.red2}"/>`+head(32,33,`<path d="M23.6 32a8.5 8.5 0 0 1 16.8 0c0-9-16.8-9-16.8 0z" fill="#6b4a32"/><circle cx="40" cy="27" r="3.4" fill="#6b4a32"/><circle cx="24" cy="27" r="2.2" fill="${C.gold}"/>`);
+ if(s===5)o=`<path d="M20 60q0-16 12-18q12 2 12 18z" fill="#c9893f"/><path d="M44 58q10-2 8-14" fill="none" stroke="#c9893f" stroke-width="3.4" stroke-linecap="round"/><circle cx="32" cy="36" r="9" fill="#c9893f"/><path d="M24.5 31l1-8 5 5M39.5 31l-1-8-5 5" fill="#c9893f"/><circle cx="29" cy="36" r="1.3" fill="${C.ink}"/><circle cx="35" cy="36" r="1.3" fill="${C.ink}"/><path d="M30.5 39.5l1.5 1 1.5-1" fill="none" stroke="${C.ink}" stroke-width=".8"/><path d="M26 40h-6M26 41.5l-5 2M38 40h6M38 41.5l5 2" stroke="${C.ink}" stroke-width=".5"/>`;
+ return o;
+}
+function trIcon(x){return [`<path d="M-2 4h4V-1h-4z" fill="${C.wall}" stroke="${C.cream2}" stroke-width=".6"/><path d="M0-1c-2-2.6 0-5 0-6c0 1 2 3.4 0 6z" fill="${C.flame}"/>`,`<path d="M-4 3q4-6 8 0z" fill="#8a6a46"/>`,`<circle cx="-1.6" r="2.2" fill="${C.red}"/><circle cx="1.8" cy="1" r="2" fill="${C.red2}"/>`,`<path d="M-4 2q2-4 4-1t4-1v3h-8z" fill="${C.wall}" stroke="${C.cream2}" stroke-width=".6"/>`][x]}
+function scene(G,found){
+ /* le patio : terrasse en haut, croix au centre (mantón absent), puits, fontaine, escalier, pots */
+ let s=`<rect width="${W}" height="${H}" fill="${C.paper}"/>`;
+ /* terrasse + linge */
+ s+=`<rect x="0" y="0" width="${W}" height="62" fill="${C.wall2}"/><path d="M0 62H${W}" stroke="${C.gold}" stroke-width="1"/>`;
+ for(let x=6;x<W;x+=12)s+=`<path d="M${x} 46v16" stroke="${C.wood2}" stroke-width="1.4"/>`;
+ s+=`<path d="M0 46H${W}" stroke="${C.wood2}" stroke-width="1.6"/><path d="M40 14Q120 24 200 14" fill="none" stroke="${C.ink}" stroke-width=".7"/>`;
+ [[58,17,22,20,C.wall],[92,20,18,22,"#e9dfcd"],[150,18,24,18,C.wall]].forEach(([x,y,w,h,c])=>{s+=`<path d="M${x} ${y}h${w}v${h}l-${w/2} -3-${w/2} 3z" fill="${c}" stroke="${C.cream2}" stroke-width=".6"/>`});
+ s+=`<circle cx="${W-50}" cy="28" r="15" fill="#e6d9c0"/>`;
+ /* arches et murs */
+ [[34,150],[W-34,150]].forEach(([x,y])=>{s+=`<path d="M${x-26} 262V${y}a26 26 0 0 1 52 0V262" fill="${C.wall2}"/>`});
+ /* frise d'azulejos et sol */
+ s+=`<rect x="0" y="262" width="${W}" height="16" fill="${C.wall}"/>`;
+ for(let x=0;x<W;x+=16)s+=`<path d="M${x+8} 264l6 6-6 6-6-6z" fill="none" stroke="${C.blue}" stroke-width=".9" opacity=".8"/>`;
+ s+=`<rect x="0" y="278" width="${W}" height="${H-278}" fill="#e9dfcd"/><path d="M0 278H${W}" stroke="${C.gold}" stroke-width="1"/>`;
+ /* escalier (droite) */
+ s+=`<path d="M${W-80} 278h80V150h-14v18h-14v18h-14v18h-14v18h-14v18h-10z" fill="${C.wall}" stroke="${C.cream2}" stroke-width=".8"/>`;
+ for(let i=0;i<6;i++)s+=`<path d="M${W-80+i*14} ${278-i*18-18}h14" stroke="${C.gold}" stroke-width=".8"/>`;
+ /* pots de fleurs (gauche) */
+ [[22,252],[46,256],[70,252]].forEach(([x,y],i)=>{s+=`<path d="M${x-9} ${y}h18l-3 18h-12z" fill="${C.wall}" stroke="${C.blue}" stroke-width=".8"/><path d="M${x-8} ${y+6}h16" stroke="${C.blue}" stroke-width="1.6"/>`+
+  [[-5,-5,C.red],[0,-9,i%2?C.wall:C.red],[5,-5,C.red]].map(([a,b,c])=>`<path d="M${x} ${y}L${x+a} ${y+b}" stroke="${C.olive}" stroke-width=".9"/><circle cx="${x+a}" cy="${y+b}" r="3.4" fill="${c}"/>`).join("")});
+ /* puits (gauche, devant) */
+ s+=`<g transform="translate(104 304)"><path d="M-20 -14h40v26h-40z" fill="${C.wall}" stroke="${C.cream2}" stroke-width=".8"/><path d="M-20 -6h40M-20 2h40" stroke="${C.blue}" stroke-width=".8"/><ellipse cy="-14" rx="20" ry="5" fill="${C.ink}" opacity=".75"/><path d="M-16 -14v-28h32v28" fill="none" stroke="${C.ink}" stroke-width="1.6"/><path d="M0 -42v14" stroke="${C.ink}" stroke-width=".7"/><path d="M-3 -28h6l-1 5h-4z" fill="${C.wood2}"/></g>`;
+ /* fontaine (devant, centre-droit) */
+ s+=`<g transform="translate(232 306)"><ellipse rx="34" ry="9" fill="${C.wall}" stroke="${C.cream2}" stroke-width=".8"/><ellipse cy="-1" rx="28" ry="6" fill="#bcd0d6"/><path d="M-4 -2v-18h8v18" fill="${C.wall}" stroke="${C.cream2}" stroke-width=".8"/><ellipse cy="-20" rx="11" ry="3" fill="${C.wall}" stroke="${C.cream2}" stroke-width=".8"/><path d="M0 -22q-6-8-10 2M0 -22q6-8 10 2" fill="none" stroke="#9bb8c0" stroke-width="1"/></g>`;
+ /* la croix d'œillets, sur son autel ; le mantón manque */
+ s+=`<rect x="128" y="252" width="104" height="10" fill="${C.olive}"/><rect x="140" y="244" width="80" height="8" fill="${C.olive2}"/>`;
+ let fl="";const inside=(x,y)=>(x>=168&&x<=192&&y>=86&&y<=244)||(x>=140&&x<=220&&y>=114&&y<=138);
+ for(let y=90;y<244;y+=8)for(let x=142;x<220;x+=8){if(!inside(x,y))continue;const edge=!(inside(x-8,y)&&inside(x+8,y)&&inside(x,y-8)&&inside(x,y+8));
+  fl+=`<circle cx="${x+2}" cy="${y+2}" r="4.4" fill="${edge?C.wall:C.red}" stroke="${edge?C.cream2:C.red2}" stroke-width=".6"/>`}
+ s+=`<path d="M166 86h32v26h24v32h-24v102h-32V144h-26v-32h26z" fill="${C.wood}"/>`+fl;
+ s+=`<path d="M142 140q38 26 76 0" fill="none" stroke="${C.ink}" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>`;
+ [[132,226],[228,226]].forEach(([x,y])=>{s+=`<rect x="${x-3}" y="${y}" width="6" height="18" fill="${C.wall}" stroke="${C.cream2}" stroke-width=".6"/><path d="M${x} ${y}c-3-4 0-8 0-10c0 2 3 6 0 10z" fill="${C.flame}"/>`});
+ /* l'indice, sur la croix */
+ if(!(G&&G.end))s+=found?`<g transform="translate(206 154)">${trIcon(G.c.tc)}</g><circle cx="206" cy="154" r="9" fill="none" stroke="${C.gold}" stroke-width="1.2"/>`
+  :`<g class="mtclue" transform="translate(206 154)"><circle r="9" fill="${C.gold}" opacity=".18"/><path d="M0-7v14M-7 0h14M-4.6-4.6l9.2 9.2M4.6-4.6l-9.2 9.2" stroke="${C.gold}" stroke-width="1.2"/></g>`;
+ s+=`<rect class="mtcross" x="136" y="80" width="90" height="170" fill="transparent"/>`;
+ /* à la fin : le mantón retrouvé, de nouveau sur la croix */
+ if(G&&G.end)s+=`<path d="M142 142q40 26 80 0l-5 14q-35 22-70 0z" fill="${C.olive}"/>`+[...Array(8)].map((_,i)=>`<path d="M${150+i*8.5} ${150+(i>1&&i<6?6:2)}v9" stroke="${C.gold}" stroke-width="1"/>`).join("");
+ return s;
+}
+
+/* ---------- partie ---------- */
+let G=null,raf=0;
+const box=()=>document.querySelector(`.sub[data-subp="${g.sub}"]`);
+const best=()=>store.get("mjCruzBest",null);
+const sim=()=>simOffset!=null;
+function newGame(){G={c:makeCase(rngNew()),heard:new Set(),clue:false,log:[],wrong:0,selS:-1,selP:-1,t0:0,end:0}}
+function drawScene(){const b=box();if(!b||!G)return;b.querySelector(".mtscene").innerHTML=scene(G,G.clue||!!G.end)}
+function drawAll(){
+ const b=box();if(!b||!G)return;
+ const st=b.querySelector(".mtstage");
+ st.innerHTML=`<svg viewBox="0 0 ${W} ${H}" class="mtscene" role="img" aria-label="Cruz de Mayo"></svg>
+  <div class="bhud"><span class="btime tabnum">0,0 s</span><span class="mtheard muted"></span></div>
+  <div class="mtsus">${NAMES.map((n,s)=>`<button type="button" class="mtp" data-s="${s}"><svg viewBox="0 0 64 64">${figure(s)}</svg><b>${n}</b><small>${esc(t("role")[s])}</small><span class="mttr"><svg viewBox="-6 -8 12 14">${trIcon(G.c.tr[s])}</svg>${esc(t("tr")[G.c.tr[s]])}</span></button>`).join("")}</div>
+  <div class="card mtnote"><span class="eyebrow">${t("note")}</span><div class="mtlog"></div></div>
+  <div class="card mtacc"><p class="mtq">${t("who")}</p><div class="mtch">${NAMES.map((n,s)=>`<button type="button" class="mtc" data-as="${s}">${n}</button>`).join("")}</div>
+   <p class="mtq">${t("where")}</p><div class="mtch">${t("pl").map((p,i)=>`<button type="button" class="mtc" data-ap="${i}">${esc(p)}</button>`).join("")}</div>
+   <button type="button" class="btn btn-primary mtgo" data-mtacc>${t("accuse")}</button><p class="mtmsg muted"></p></div>`;
+ drawScene();paint();
+}
+function paint(){
+ const b=box();if(!b||!G)return;
+ const h=b.querySelector(".mtheard");if(h)h.textContent=t("heard")(G.heard.size);
+ b.querySelectorAll(".mtp").forEach(el=>el.classList.toggle("on",G.heard.has(+el.dataset.s)));
+ b.querySelectorAll("[data-as]").forEach(el=>el.setAttribute("aria-pressed",+el.dataset.as===G.selS));
+ b.querySelectorAll("[data-ap]").forEach(el=>el.setAttribute("aria-pressed",+el.dataset.ap===G.selP));
+ const lg=b.querySelector(".mtlog");
+ if(lg)lg.innerHTML=G.log.length?G.log.map(e=>`<p class="mtl">${e.s==null?`<svg viewBox="-8 -8 16 16" class="mtli">${trIcon(G.c.tc)}</svg>`:`<svg viewBox="0 0 64 64" class="mtli">${figure(e.s)}</svg>`}<span>${e.s==null?"":`<b>${NAMES[e.s]} :</b> `}${esc(e.txt)}</span></p>`).join(""):`<p class="muted">${t("noteEmpty")}</p>`;
+}
+function hear(s){
+ if(!G||!G.t0||G.end||G.heard.has(s))return;
+ G.heard.add(s);
+ const txt=s===CAT?t("miau"):G.c.say[s].map(f=>factText(f,s)).join(" ");
+ G.log.unshift({s,txt});paint();try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
+}
+function seeClue(){if(!G||!G.t0||G.end||G.clue)return;G.clue=true;G.log.unshift({s:null,txt:t("clue")[G.c.tc]});drawScene();paint()}
+function elapsed(){return now()-G.t0}
+function tick(){if(!G||G.end)return;const b=box();if(!b)return;const el=b.querySelector(".btime");if(el)el.textContent=g.fmt(elapsed());raf=requestAnimationFrame(tick)}
+function accuse(){
+ if(!G||!G.t0||G.end)return;const b=box(),m=b.querySelector(".mtmsg");
+ if(G.selS<0||G.selP<0){m.textContent=t("pick");return}
+ if(G.selS===G.c.cul&&G.selP===G.c.place)return finish();
+ G.wrong++;m.textContent=t("wrong");m.classList.remove("shake");void m.offsetWidth;m.classList.add("shake");
+ try{navigator.vibrate&&navigator.vibrate([40,30,40])}catch(e){}
+}
+function start(){newGame();const b=box();b.classList.add("playing","played");b.querySelector(".bres").innerHTML="";drawAll();G.t0=now();cancelAnimationFrame(raf);tick();
+ b.querySelector(".mtstage").scrollIntoView({block:"start",behavior:"smooth"})}
+function finish(){
+ G.end=now();cancelAnimationFrame(raf);const ms=G.end-G.t0+G.wrong*PEN;
+ if(!G.wrong&&G.heard.size<=3&&window.Badges&&!sim())Badges.earn("sherlock");
+ try{navigator.vibrate&&navigator.vibrate([20,40,60])}catch(e){}
+ const old=best(),rec=old==null||ms<old;if(rec&&!sim())store.set("mjCruzBest",ms);
+ g.lastScore=rec?ms:old;
+ const b=box();b.classList.remove("playing");drawScene();
+ b.querySelector(".btime").textContent=g.fmt(ms);
+ b.querySelector(".bres").innerHTML=`<div class="card bdone"><span class="eyebrow">${t("done")}</span><p class="bbig tabnum">${g.fmt(ms)}</p><p>${esc(t("reveal")(NAMES[G.c.cul],t("hid")[G.c.place]))}</p><p class="muted">${esc(t("pen")(G.wrong))}</p>
+  <p>${rec?`<b>${t("rec")}</b>`:esc(t("notRec")(g.fmt(old)))}</p>${sim()?`<p class="muted">${MJ.mt("simNote")}</p>`:""}${MJ.nameForm()}
+  <button type="button" class="btn btn-primary" data-mtplay>${t("again")}</button></div>`;
+ b.querySelector(".bres").scrollIntoView({block:"center",behavior:"smooth"});
+ if(rec)MJ.submit(g,ms);
+}
+g.mount=(el)=>{
+ el.innerHTML=`<div class="gban" style="--img:url(${g.img})"><p>${esc(t("intro"))}</p></div>
+  <p class="muted bweek">${MJ.mt("week")(MJ.dFmt(g.from),MJ.dFmt(Date.parse(g.to)-3600e3))}</p>
+  <div class="mtstage"><svg viewBox="0 0 ${W} ${H}" class="mtscene" role="img" aria-label="Cruz de Mayo">${scene(null,false)}</svg></div><div class="bres"></div>
+  <div class="bgo"><button type="button" class="btn btn-primary" data-mtplay>${t("play")}</button>${best()!=null?`<span class="muted">${MJ.mt("best")} : <b class="tabnum">${g.fmt(best())}</b></span>`:""}</div>
+  <div class="mjboard"></div>`;
+ G=null;
+};
+g.refresh=()=>{const b=box();if(!b||(G&&G.t0&&!G.end))return;g.mount(b);MJ.paintBoard(g)};
+document.addEventListener("click",e=>{
+ const sub=e.target.closest(`.sub[data-subp="${g.sub}"]`);if(!sub)return;
+ if(e.target.closest("[data-mtplay]")){e.preventDefault();start();return}
+ if(!sub.classList.contains("playing"))return;
+ const p=e.target.closest(".mtp");if(p){hear(+p.dataset.s);return}
+ if(e.target.closest(".mtcross,.mtclue")){seeClue();return}
+ const a=e.target.closest("[data-as]");if(a){G.selS=+a.dataset.as;paint();return}
+ const q=e.target.closest("[data-ap]");if(q){G.selP=+q.dataset.ap;paint();return}
+ if(e.target.closest("[data-mtacc]")){e.preventDefault();accuse()}
+});
+
+const css=document.createElement("style");css.textContent=`
+.mtstage{position:relative}
+.mtscene{display:block;width:calc(100% + 8px);margin:0 -4px;height:auto;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(94,80,50,.08)}
+.sub.mj.playing .mtcross{cursor:pointer}
+.mtclue{animation:mtpulse 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes mtpulse{50%{opacity:.35}}
+.mtsus{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.mtp{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px 7px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fbf8f2);font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mtp svg{width:52px;height:52px}
+.mtp b{font-size:13px;line-height:1.15;text-align:center}
+.mtp small{font-size:11px;color:var(--ink-soft);text-align:center;line-height:1.15}
+.mttr{display:flex;align-items:center;gap:3px;margin-top:3px;font-size:11px;color:var(--ink-soft)}
+.mttr svg{width:12px;height:14px}
+.mtp.on{background:#eef0e2;border-color:#a3ad86}
+.mtnote .mtlog{margin-top:8px;max-height:260px;overflow:auto}
+.mtl{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px;font-size:14px;line-height:1.35}
+.mtli{flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:#efe6d6}
+.mtacc{margin-top:12px}
+.mtq{margin:0 0 6px;font-weight:600;font-size:14px}
+.mtch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.mtch .mtc{padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.mtch .mtc[aria-pressed="true"]{background:#5e6b42;border-color:#5e6b42;color:#fbf8f2}
+.mtmsg{min-height:1.3em;margin:8px 0 0;font-size:13.5px}
+.mtmsg.shake{animation:mtsh .35s}
+@keyframes mtsh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.sub.mj:not(.playing) .mtsus,.sub.mj:not(.playing) .mtacc,.sub.mj:not(.playing) .mtnote{display:none}
 `;document.head.appendChild(css);
 })();
