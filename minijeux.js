@@ -32,7 +32,7 @@ const dFmt=s=>new Intl.DateTimeFormat({fr:"fr-FR",es:"es-ES",en:"en-GB"}[lang]||
 const GAMES=[
  {id:"belen",sub:"mj-belen",from:"2026-12-20T00:00:00+01:00",to:"2026-12-27T00:00:00+01:00",label:L3("Belén","Belén","Belén"),img:"img/drape/jeu-belen.svg",ready:true},
  {id:"caramelos",sub:"mj-caramelos",from:"2027-01-01T00:00:00+01:00",to:"2027-01-08T00:00:00+01:00",label:L3("Reyes","Reyes","Reyes"),img:"img/drape/jeu-caramelos.svg",ready:true},
- {id:"andalucia",sub:"mj-28f",from:"2027-02-22T00:00:00+01:00",to:"2027-03-01T00:00:00+01:00",label:L3("28-F","28-F","28-F"),ready:false},
+ {id:"andalucia",sub:"mj-28f",from:"2027-02-22T00:00:00+01:00",to:"2027-03-01T00:00:00+01:00",label:L3("28-F","28-F","28-F"),img:"img/drape/jeu-28f.svg",ready:true},
  {id:"santacruz",sub:"mj-santacruz",from:"2027-03-22T00:00:00+01:00",to:"2027-03-29T00:00:00+02:00",label:L3("Santa Cruz","Santa Cruz","Santa Cruz"),ready:false},
  {id:"sevillanas",sub:"mj-sevillanas",from:"2027-04-12T00:00:00+02:00",to:"2027-04-19T00:00:00+02:00",label:L3("Sevillanas","Sevillanas","Sevillanas"),ready:false}
 ];
@@ -42,13 +42,16 @@ window.MINIGAMES_ACTIVE=()=>GAMES.filter(live).map(g=>({id:g.id,sub:g.sub}));
 /* ---------- badges (icônes 24×24, même trait que badges.js) ---------- */
 window.MG_ICONS={
  melchor:'<path d="M4 17.5L3 8l5 4 4-7 4 7 5-4-1 9.5z"/><path d="M4 21h16"/><circle cx="12" cy="13.5" r="1.3"/>',
+ blancoyverde:'<path d="M5 21V3.5"/><path d="M5 4.5h14v11H5"/><path d="M5 8.2h14M5 11.8h14"/><circle cx="12" cy="10" r="1.3"/>',
  pastorcillo:'<path d="M8 21V9.5a3.5 3.5 0 0 1 7 0v.8"/><path d="M15 10.3v1.2"/><path d="M5 21h10"/><path d="M18 3.2l.7 1.6 1.7.2-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z"/>'
 };
 const BADGES=[
  {id:"pastorcillo",game:"belen",ico:"pastorcillo",name:L3("El Pastorcillo","El Pastorcillo","El Pastorcillo"),
   how:L3("Trouver le petit berger caché dans le Belén.","Encontrar al pastorcillo escondido en el Belén.","Find the little shepherd hidden in the Belén.")},
  {id:"melchor",game:"caramelos",ico:"melchor",name:L3("Melchor","Melchor","Melchor"),
-  how:L3("Attraper le caramel à couronne lancé par le char de Melchor.","Coger el caramelo de la corona que lanza la carroza de Melchor.","Catch the crowned sweet thrown from Melchor's float.")}
+  how:L3("Attraper le caramel à couronne lancé par le char de Melchor.","Coger el caramelo de la corona que lanza la carroza de Melchor.","Catch the crowned sweet thrown from Melchor's float.")},
+ {id:"blancoyverde",game:"andalucia",ico:"blancoyverde",name:L3("Blanco y verde","Blanco y verde","Blanco y verde"),
+  how:L3("Faire passer au vert les 8 provinces andalouses dans une même partie du 28-F.","Poner en verde las 8 provincias andaluzas en una misma partida del 28-F.","Turn all 8 Andalusian provinces green in a single 28-F game.")}
 ];
 function addBadges(){const B=window.BADGES_LIST;if(!B)return;
  BADGES.forEach(b=>{const g=GAMES.find(x=>x.id===b.game);if(!g||!g.ready||B.some(x=>x.id===b.id))return;B.push({...b,from:()=>g.from,until:()=>g.to})})}
@@ -663,5 +666,266 @@ const css=document.createElement("style");css.textContent=`
 .chud small{font:500 10.5px/1 var(--caps,var(--body));letter-spacing:.3em;text-transform:uppercase;color:var(--buganvilla)}
 .ccv{display:block;width:100%;height:auto;aspect-ratio:3/4;outline:1px solid var(--line);user-select:none;-webkit-user-select:none}
 .sub.mj.playing .ccv{touch-action:none}
+`;document.head.appendChild(css);
+})();
+/* =====================================================================
+   28-F · DÍA DE ANDALUCÍA · 22-28 février 2027
+   La vuelta a Andalucía en 10 questions : Lille (la rencontre), Saint-Malo (chez nous),
+   puis 7 provinces andalouses au hasard, Séville toujours en dernier (questions sur le mariage).
+   QCM à 4 réponses, 12 s par question ; 100 points + bonus de vitesse jusqu'à 50 (max 1500).
+   Le classement garde le meilleur score.
+   Carte : provinces d'après es-atlas (licence MIT), simplifiées.
+   ===================================================================== */
+(function(){
+const MJ=window.MiniJeux,g=MJ.GAMES.find(x=>x.id==="andalucia");if(!g)return;
+const L3=(fr,es,en)=>({fr,es,en});
+const S3=s=>L3(s,s,s);
+const W=360,H=336,QT=12,PAUSE=1800;
+const T={
+ fr:{intro:"Le 28 février, c'est le Día de Andalucía : faites le tour de l'Andalousie en 10 questions, de Lille jusqu'à Séville. 12 secondes par question ; 100 points par bonne réponse, plus un bonus si vous répondez vite.",
+  play:"Jouer",again:"Rejouer",q:(i,n)=>`Question ${i} / ${n}`,which:"Quelle est cette province ?",last:"Dernière étape : Séville",score:"Score",time:"Temps",
+  done:"Fin du voyage !",right:n=>`${n} bonne${n>1?"s":""} réponse${n>1?"s":""} sur 10`,rec:"Nouveau record !",notRec:t=>`Votre record reste ${t}.`,
+  late:"Temps écoulé",pts:n=>`${n} point${n>1?"s":""}`,day:"Día de Andalucía"},
+ es:{intro:"El 28 de febrero es el Día de Andalucía: da la vuelta a Andalucía en 10 preguntas, de Lille a Sevilla. 12 segundos por pregunta; 100 puntos por acierto y un extra si respondes rápido.",
+  play:"Jugar",again:"Otra vez",q:(i,n)=>`Pregunta ${i} / ${n}`,which:"¿Qué provincia es?",last:"Última parada: Sevilla",score:"Puntos",time:"Tiempo",
+  done:"¡Fin del viaje!",right:n=>`${n} acierto${n!==1?"s":""} de 10`,rec:"¡Nuevo récord!",notRec:t=>`Tu récord sigue siendo ${t}.`,
+  late:"Se acabó el tiempo",pts:n=>`${n} punto${n!==1?"s":""}`,day:"Día de Andalucía"},
+ en:{intro:"28 February is Día de Andalucía: tour Andalusia in 10 questions, from Lille all the way to Seville. 12 seconds per question; 100 points per right answer, plus a bonus for answering fast.",
+  play:"Play",again:"Play again",q:(i,n)=>`Question ${i} / ${n}`,which:"Which province is this?",last:"Last stop: Seville",score:"Score",time:"Time",
+  done:"Journey's end!",right:n=>`${n} right answer${n!==1?"s":""} out of 10`,rec:"New record!",notRec:t=>`Your record is still ${t}.`,
+  late:"Time's up",pts:n=>`${n} point${n!==1?"s":""}`,day:"Día de Andalucía"}};
+const t=k=>(T[lang]||T.fr)[k]??T.fr[k];
+g.fmt=n=>(T[lang]||T.fr).pts(n);
+const sim=()=>simOffset!=null;
+const best=()=>store.get("mjAndaBest",null);
+const box=()=>document.querySelector(`.sub[data-subp="${g.sub}"]`);
+const C={paper:"#f3ece0",paper2:"#ece3d3",wall:"#fbf8f2",shade:"#e6dccb",olive:"#5e6b42",olive2:"#6b7a4b",olive3:"#4b5634",sage:"#dfe3cc",sage2:"#cdd5b6",sage3:"#a3ad86",
+ gold:"#b39663",terra:"#c29a6b",terra2:"#a8825a",brown:"#8c7a5e",ink:"#2b2a28",water:"#d9e1dc",water2:"#b7c4c4",lamp:"#f3d27a",rust:"#a0523a",ko:"#ecd8c4",granite:"#d8cdb8",slate:"#76867f"};
+
+/* ---------- les étapes ---------- */
+const NAME={almeria:S3("Almería"),cadiz:L3("Cadix","Cádiz","Cádiz"),cordoba:L3("Cordoue","Córdoba","Córdoba"),granada:L3("Grenade","Granada","Granada"),
+ huelva:S3("Huelva"),jaen:S3("Jaén"),malaga:L3("Malaga","Málaga","Málaga"),sevilla:L3("Séville","Sevilla","Seville"),lille:S3("Lille"),malo:S3("Saint-Malo")};
+/* indices : la province est surlignée sur la carte, on choisit son nom */
+const CLUE={
+ almeria:[L3("Son désert de Tabernas a servi de décor aux westerns de Sergio Leone.","Su desierto de Tabernas fue el plató de los wésterns de Sergio Leone.","Its Tabernas desert was the set for Sergio Leone's westerns."),
+  L3("Son symbole, l'Indalo, est un petit personnage qui tient un arc au-dessus de sa tête.","Su símbolo, el Indalo, es una figurilla que sostiene un arco sobre la cabeza.","Its symbol, the Indalo, is a little figure holding an arc above its head.")],
+ cadiz:[L3("Fondée par les Phéniciens, sa capitale passe pour la plus ancienne ville d'Occident.","Fundada por los fenicios, su capital presume de ser la ciudad más antigua de Occidente.","Founded by the Phoenicians, its capital claims to be the oldest city in the West."),
+  L3("C'est la patrie du xérès, à Jerez de la Frontera.","Es la tierra del jerez, en Jerez de la Frontera.","It's the home of sherry, in Jerez de la Frontera.")],
+ cordoba:[L3("Sa Mezquita aligne des centaines de colonnes sous des arcs rayés de rouge et de blanc.","Su Mezquita alinea cientos de columnas bajo arcos de franjas rojas y blancas.","Its Mezquita lines up hundreds of columns under red-and-white striped arches."),
+  L3("En mai, on y visite les patios fleuris, une fête inscrite au patrimoine de l'UNESCO.","En mayo se visitan sus patios en flor, una fiesta Patrimonio de la UNESCO.","In May, visitors tour its flower-filled patios, a festival on UNESCO's heritage list.")],
+ granada:[L3("L'Alhambra, palais des rois nasrides, domine sa capitale.","La Alhambra, palacio de los reyes nazaríes, domina su capital.","The Alhambra, palace of the Nasrid kings, towers over its capital."),
+  L3("Le Mulhacén, plus haut sommet de la péninsule Ibérique, se dresse dans sa Sierra Nevada.","El Mulhacén, techo de la península ibérica, se alza en su Sierra Nevada.","Mulhacén, the highest peak in the Iberian Peninsula, rises in its Sierra Nevada.")],
+ huelva:[L3("Christophe Colomb a pris la mer à Palos de la Frontera en 1492.","Colón zarpó de Palos de la Frontera en 1492.","Columbus set sail from Palos de la Frontera in 1492."),
+  L3("Le village de Jabugo y affine l'un des jambons ibériques les plus réputés.","En el pueblo de Jabugo se cura uno de los jamones ibéricos más famosos.","The village of Jabugo cures one of the most famous Iberian hams.")],
+ jaen:[L3("Avec sa mer d'oliviers, c'est la capitale mondiale de l'huile d'olive.","Con su mar de olivos, es la capital mundial del aceite de oliva.","With its sea of olive trees, it's the world capital of olive oil."),
+  L3("Úbeda et Baeza, joyaux de la Renaissance inscrits à l'UNESCO, s'y trouvent.","Allí están Úbeda y Baeza, joyas renacentistas Patrimonio de la UNESCO.","Úbeda and Baeza, Renaissance gems on UNESCO's list, are here.")],
+ malaga:[L3("Picasso est né dans sa capitale en 1881.","Picasso nació en su capital en 1881.","Picasso was born in its capital in 1881."),
+  L3("Ronda et son Puente Nuevo, suspendu au-dessus d'une gorge, en font partie.","Ronda y su Puente Nuevo, colgado sobre el tajo, están en ella.","Ronda and its Puente Nuevo, spanning a deep gorge, are here.")]};
+/* questions à réponses fixes : la première réponse est la bonne ; hide = on cache le nom de la carte postale */
+const FIX={
+ lille:[{hide:true,q:L3("Agathe et Valentin se sont rencontrés dans cette ville. Laquelle ?","Agathe y Valentin se conocieron en esta ciudad. ¿Cuál es?","Agathe and Valentin met in this city. Which one?"),
+   a:[S3("Lille"),S3("Lyon"),L3("Strasbourg","Estrasburgo","Strasbourg"),L3("Bordeaux","Burdeos","Bordeaux")]},
+  {q:L3("Lille, où les mariés se sont rencontrés, vit chaque premier week-end de septembre au rythme de…","Lille, donde se conocieron los novios, vive cada primer fin de semana de septiembre al ritmo de…","Lille, where the couple met, spends the first weekend of every September enjoying…"),
+   a:[L3("la Braderie, immense marché aux puces","la Braderie, un mercadillo gigante","the Braderie, a giant flea market"),L3("la Fête des lumières","la Fiesta de las Luces","the Festival of Lights"),L3("son carnaval","su carnaval","its carnival"),L3("sa feria taurine","su feria taurina","its bullfighting feria")]}],
+ malo:[{hide:true,q:L3("Agathe et Valentin vivent ici, dans la cité corsaire. Quelle ville ?","Agathe y Valentin viven aquí, en la ciudad corsaria. ¿Qué ciudad es?","Agathe and Valentin live here, in the corsair city. Which town?"),
+   a:[S3("Saint-Malo"),S3("La Rochelle"),S3("Brest"),S3("Honfleur")]},
+  {q:L3("Saint-Malo, où vivent les mariés, a vu naître un célèbre corsaire. Lequel ?","En Saint-Malo, donde viven los novios, nació un famoso corsario. ¿Cuál?","Saint-Malo, the couple's home town, was the birthplace of a famous corsair. Who?"),
+   a:[S3("Robert Surcouf"),S3("Jean Bart"),L3("Barbe-Noire","Barbanegra","Blackbeard"),S3("Francis Drake")]},
+  {q:L3("À Saint-Malo, chez les mariés, quel écrivain repose sur l'îlot du Grand Bé ?","En Saint-Malo, la ciudad de los novios, ¿qué escritor descansa en el islote del Grand Bé?","In Saint-Malo, the couple's home town, which writer is buried on the islet of Grand Bé?"),
+   a:[S3("Chateaubriand"),S3("Victor Hugo"),S3("Jules Verne"),S3("Gustave Flaubert")]}],
+ sevilla:[{q:L3("Où Agathe et Valentin se marient-ils, le 7 mai ?","¿Dónde se casan Agathe y Valentin el 7 de mayo?","Where are Agathe and Valentin getting married on 7 May?"),
+   a:[S3("Hacienda de la Soledad"),S3("Hacienda Los Naranjos"),S3("Cortijo El Olivar"),S3("Palacio de San Telmo")]},
+  {q:L3("À quelle heure commence la cérémonie, le 7 mai ?","¿A qué hora empieza la ceremonia el 7 de mayo?","What time does the ceremony start on 7 May?"),
+   a:[L3("18 h","18:00","6 pm"),L3("16 h","16:00","4 pm"),L3("17 h 30","17:30","5:30 pm"),L3("19 h","19:00","7 pm")]},
+  {q:L3("Où se retrouve-t-on pour le cocktail de bienvenue, le 6 mai ?","¿Dónde es el cóctel de bienvenida del 6 de mayo?","Where are the welcome drinks on 6 May?"),
+   a:[L3("Sur un rooftop du centre historique","En una azotea del casco antiguo","On a rooftop in the old town"),L3("Au bord du Guadalquivir","A orillas del Guadalquivir","By the Guadalquivir"),L3("Dans les jardins de l'Alcázar","En los jardines del Alcázar","In the Alcázar gardens"),L3("Sur la place d'Espagne","En la Plaza de España","On the Plaza de España")]},
+  {q:L3("Près de quelle ville se trouve l'Hacienda de la Soledad ?","¿Cerca de qué localidad está la Hacienda de la Soledad?","Which town is the Hacienda de la Soledad near?"),
+   a:[S3("Alcalá de Guadaíra"),S3("Carmona"),S3("Utrera"),S3("Dos Hermanas")]},
+  {q:L3("Jusqu'à quelle heure dure la fête du 7 mai ?","¿Hasta qué hora dura la fiesta del 7 de mayo?","How late does the party go on 7 May?"),
+   a:[L3("4 h du matin","Hasta las 4 de la mañana","4 am"),L3("1 h du matin","Hasta la 1","1 am"),L3("2 h du matin","Hasta las 2","2 am"),L3("6 h du matin","Hasta las 6","6 am")]},
+  {q:L3("Où trinque-t-on une dernière fois, le 8 mai ?","¿Dónde brindamos por última vez el 8 de mayo?","Where do we raise a last glass on 8 May?"),
+   a:[L3("Au bord du Guadalquivir","A orillas del Guadalquivir","By the Guadalquivir"),L3("Au sommet de la Giralda","En lo alto de la Giralda","At the top of the Giralda"),L3("Dans le parc María Luisa","En el parque de María Luisa","In María Luisa Park"),L3("À l'aéroport","En el aeropuerto","At the airport")]}]};
+const ANDA=["almeria","cadiz","cordoba","granada","huelva","jaen","malaga","sevilla"];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const any=a=>a[Math.floor(Math.random()*a.length)];
+function makeQ(k){
+ if(FIX[k]){const f=any(FIX[k]);return{k,q:f.q,hide:!!f.hide,opts:shuf(f.a.map((x,i)=>({t:x,ok:!i})))}}
+ const others=shuf(ANDA.filter(x=>x!==k)).slice(0,3);
+ return{k,q:any(CLUE[k]),which:true,hide:true,opts:shuf([k,...others].map(x=>({t:NAME[x],ok:x===k})))}
+}
+const PROV={
+ almeria:{c:[308.8,240.7],d:"M263.6,272.6L262.9,270L269.3,265.8L266.9,261.7L272.3,256.5L269.3,246.5L274,247.6L279.9,234.4L290.6,239.3L291.6,226.5L302.4,217.7L308,216.8L306.1,208.8L310.4,209.5L310,204.2L312.6,198.3L312,190.3L316.6,188L318.7,190.1L330.1,191.6L328.2,198.4L327.9,205.9L337.5,221.7L343.8,222.6L350,227.5L340.4,238L334.7,258.4L328.6,263L328.7,266.2L321.5,274L317.6,274.8L310.3,266.6L304.1,268.3L301.2,266.4L296.3,267.9L291.1,276.3L284.9,277.7L279.1,276.4L274.5,272.6Z"},
+ cadiz:{c:[111.7,287],d:"M76.8,269.8L78.8,262L81.8,261.2L91.8,264.9L104,265.4L106.8,260.8L114.2,260.5L117.2,256.4L121.9,260.8L128.5,255.2L126.1,252.2L130.6,250.9L130.3,259.3L138.1,253.2L142,258.9L147.3,254.4L150.5,261.5L145.7,267.3L140,263L135.9,267.7L138.7,270.8L136.9,278.2L129.3,282.1L124.6,288.7L121,287L120.4,289.8L125.4,290.8L130.7,288.1L136.3,298.2L137,303.2L140.9,304.1L137.3,310.1L136,315.5L135.2,315.6L130.9,313.8L130.7,321.3L120.6,325.7L118.1,322.7L109.7,320.9L102.8,313.3L95.9,313.5L91.4,305.5L89.7,305.3L85.3,298.3L85,285.7L80.5,282.1L77.4,282.3L72.4,274.8Z"},
+ cordoba:{c:[166.6,182.5],d:"M154.2,211.6L154.2,211.6L154.2,211.6ZM121.9,172.3L124.6,169.6L125.2,162.6L122.4,157.8L122.8,150.1L131.9,143.7L134.1,139L145.9,132.1L145,129L152.9,128.3L155.5,130.8L162.6,131.5L163.5,136.5L172.3,139.9L178.1,145.5L183.6,147.8L187.1,152.5L197.8,156.4L201.2,159.8L200.8,163.9L204,171.2L198.9,176.8L196.9,181.7L198.2,184.6L196.7,196.8L201.3,198.1L199.5,202.4L203.7,205.2L200.1,208.2L206.6,214.9L208.2,219.4L213.2,225.5L208.3,225.4L204.1,229.8L199.5,230.9L198.6,238L194.3,241.3L191.4,235.1L187.5,234.5L182.1,239.3L178.6,239.6L175.6,236.2L172,228.7L168.2,230.9L165.9,228.7L159.4,216.9L159.5,210L155.6,203.4L149.4,203.9L149.4,206.6L145.4,205.3L135,212.2L131.9,208.1L138,202.3L136,194.1L132.2,191.9L131.6,186.2L127.1,182L126.9,178.8Z"},
+ granada:{c:[255.4,232],d:"M226.1,273.5L226.6,269L223.2,265.1L213.4,262.6L203.6,257.8L197.5,253.6L196.7,246L194.3,241.3L198.6,238L199.5,230.9L204.1,229.8L208.3,225.4L213.2,225.5L216.1,227.2L222.4,226.7L225.3,220.9L234.8,216.3L241.8,209.9L247.9,213.7L253.8,212L255.9,208.7L261,208L265.8,211.4L271.9,211L276.5,206.3L277.8,199.5L283.3,188L288.6,183.8L294.2,181.5L294.1,177.6L296.8,175.7L304.2,179.5L309,180L316.6,188L312,190.3L312.6,198.3L310,204.2L310.4,209.5L306.1,208.8L308,216.8L302.4,217.7L291.6,226.5L290.6,239.3L279.9,234.4L274,247.6L269.3,246.5L272.3,256.5L266.9,261.7L269.3,265.8L262.9,270L263.6,272.6L251.4,273.5L246.8,276.6L239,275.3L236.3,273.2Z"},
+ huelva:{c:[50,212.8],d:"M44.1,166.6L52,168.9L51.1,173.7L61.9,174.8L64,180L71,181.2L74,177.6L76.7,178.3L80.3,183.6L87.5,186.3L90.6,188.9L88.6,191.2L90.7,196.2L85.4,197.1L85.4,200.6L79.9,199.1L70.5,202L66.8,209.2L75,210.3L74.6,212.6L80.2,223L77.4,224.8L75.7,230.2L78.6,233L77.1,237.6L78.5,242.4L75.8,248.1L77.5,255.7L76.1,259.4L78.8,262L76.8,269.8L68.7,257.1L56.6,248.6L39.3,240.3L24.5,240L16.6,241.4L14.7,232.4L13.4,219.4L10,214.6L13.9,207.7L15.7,199.8L21.7,195.1L25.4,187.6L25.1,183.6L33.2,181.5L34.5,178.7L40.1,180.2L41.9,170.2Z"},
+ jaen:{c:[245.4,180.9],d:"M197.8,156.4L198.6,152.5L213,155L221.4,154.5L224.4,150.9L235.2,153L237.4,148.8L243.7,152.7L249.2,149.6L249.3,147L263.4,149.7L267.2,146.8L270.7,151.4L273.2,147.4L277.3,148.4L284.6,142.8L289.8,145.5L296,145.9L295.6,151.5L300.7,152.7L300.7,159.8L303.2,161L302.9,168.4L296.8,175.7L294.1,177.6L294.2,181.5L288.6,183.8L283.3,188L277.8,199.5L276.5,206.3L271.9,211L265.8,211.4L261,208L255.9,208.7L253.8,212L247.9,213.7L241.8,209.9L234.8,216.3L225.3,220.9L222.4,226.7L216.1,227.2L213.2,225.5L208.2,219.4L206.6,214.9L200.1,208.2L203.7,205.2L199.5,202.4L201.3,198.1L196.7,196.8L198.2,184.6L196.9,181.7L198.9,176.8L204,171.2L200.8,163.9L201.2,159.8Z"},
+ malaga:{c:[171.1,268.3],d:"M140.9,304.1L137,303.2L136.3,298.2L130.7,288.1L125.4,290.8L120.4,289.8L121,287L124.6,288.7L129.3,282.1L136.9,278.2L138.7,270.8L135.9,267.7L140,263L145.7,267.3L150.5,261.5L147.3,254.4L156.8,249.7L160.8,246.3L164,240.3L167.9,243.4L172.3,240.4L170.8,237L175.6,236.2L178.6,239.6L182.1,239.3L187.5,234.5L191.4,235.1L194.3,241.3L196.7,246L197.5,253.6L203.6,257.8L213.4,262.6L223.2,265.1L226.6,269L226.1,273.5L222.8,272.3L215.7,274.4L209.5,272.8L198.9,275.5L190.4,274.7L183.6,283.9L178.2,286.4L176.4,290.1L170.5,291.7L163.9,290.1L159.4,290.7L155.1,293.6L145.4,296.7Z"},
+ sevilla:{c:[116.2,223.1],d:"M78.8,262L76.1,259.4L77.5,255.7L75.8,248.1L78.5,242.4L77.1,237.6L78.6,233L75.7,230.2L77.4,224.8L80.2,223L74.6,212.6L75,210.3L66.8,209.2L70.5,202L79.9,199.1L85.4,200.6L85.4,197.1L90.7,196.2L88.6,191.2L90.6,188.9L87.5,186.3L91,183.3L100.6,182.3L103.2,176.9L102.9,172.9L107.2,169.1L113.6,167.4L115.9,168.6L112.8,172.7L115.5,175.7L119,171.8L121.9,172.3L126.9,178.8L127.1,182L131.6,186.2L132.2,191.9L136,194.1L138,202.3L131.9,208.1L135,212.2L145.4,205.3L149.4,206.6L149.4,203.9L155.6,203.4L159.5,210L159.4,216.9L165.9,228.7L168.2,230.9L172,228.7L175.6,236.2L170.8,237L172.3,240.4L167.9,243.4L164,240.3L160.8,246.3L156.8,249.7L147.3,254.4L142,258.9L138.1,253.2L130.3,259.3L130.6,250.9L126.1,252.2L128.5,255.2L121.9,260.8L117.2,256.4L114.2,260.5L106.8,260.8L104,265.4L91.8,264.9L81.8,261.2ZM154.2,211.6L154.2,211.6L154.2,211.6Z"},
+};
+const NEI="M284.6,142.8L285.4,136.6L290,134.1L291.9,127.9L285.4,122.5L284.7,117L278.1,113.7L282.1,102.3L280.1,98.2L286.9,88.3L285.8,84.5L299.1,82.7L307,90.9L310.2,87.1L312,91.3L319,87.2L325.7,88.3L323.1,81.5L327.4,81.9L329.2,86.3L335.2,85.6L342,87.4L343.6,84.2L357.3,77.1L367,83.4L377,85.4L375.2,94.8L371.5,100.4L371.2,104.8L377.9,113.4L388.7,112.4L390.7,116.2L390.5,124.2L388.5,124.9L391.3,130.7L384.9,133.7L375.7,126.4L366.6,132.1L365.2,130.1L360.5,134.1L360.3,139.1L357.5,142.8L358.7,154.3L352.3,159.1L347.9,159.1L345.7,154.4L329.6,161.3L325.9,159.5L322.1,164.5L316.4,167.1L309,180L304.2,179.5L296.8,175.7L302.9,168.4L303.2,161L300.7,159.8L300.7,152.7L295.6,151.5L296,145.9L289.8,145.5ZM44.1,166.6L35.2,169.5L28.6,157.8L21.9,149.6L22.7,141.9L26.1,136L25.2,128.6L28.6,126.7L38.3,117.3L37.1,115.1L43,106.5L41.3,101.7L37.1,99.4L31.8,100.1L32.6,95.9L26.2,92.7L26.9,87.5L28.4,88.5L33,79.8L36,79.8L35.7,85.1L39.6,79.3L37.4,75.7L47.5,79.8L51.5,79.2L54.6,84L51.7,90.4L53.6,94.2L59.8,93.4L76.1,96.2L79.4,94.5L79.8,100L84.5,101.6L89.7,105.9L96.9,98.6L97.5,104L101.2,100.1L102.3,102L111.2,98.1L115.8,102L120.7,100.7L122.3,97L120.2,94.2L125.9,92.5L128.7,96.3L133.4,95.3L135.5,90.4L136,83.4L141.3,85.7L146.9,84.4L149,79.3L152.4,81.1L158.3,78.8L159,78.8L163,80.7L169.6,77.2L173.6,74.7L172.2,82.4L169.4,84.4L172.3,92.5L175.8,95.9L166.5,93.4L162.9,101.1L165.6,103.5L163.6,105.9L157.7,103.8L159.4,110L164.9,113.3L164.3,117L160.5,116.6L157.2,125.9L152.9,128.3L145,129L145.9,132.1L134.1,139L131.9,143.7L122.8,150.1L122.4,157.8L125.2,162.6L124.6,169.6L121.9,172.3L119,171.8L115.5,175.7L112.8,172.7L115.9,168.6L113.6,167.4L107.2,169.1L102.9,172.9L103.2,176.9L100.6,182.3L91,183.3L87.5,186.3L80.3,183.6L76.7,178.3L74,177.6L71,181.2L64,180L61.9,174.8L51.1,173.7L52,168.9ZM197.8,156.4L187.1,152.5L183.6,147.8L178.1,145.5L172.3,139.9L163.5,136.5L162.6,131.5L155.5,130.8L152.9,128.3L157.2,125.9L160.5,116.6L164.3,117L164.9,113.3L159.4,110L157.7,103.8L163.6,105.9L165.6,103.5L162.9,101.1L166.5,93.4L175.8,95.9L172.3,92.5L169.4,84.4L172.2,82.4L173.6,74.7L177.5,74.3L182.6,66.7L186.6,72.5L187.1,69.6L194.8,72.2L202.2,71.1L204.1,65.2L210.9,65.3L209.8,73L206.5,74.2L204.7,81.2L214.9,81.9L215.2,85.9L222.4,88.9L226.7,86.4L238.9,85.9L247.4,78.1L253.2,78.6L254,73.1L262.7,71.3L266.9,74.7L272.3,75.1L274.9,73L279.8,82.3L282.9,78.6L285.8,84.5L286.9,88.3L280.1,98.2L282.1,102.3L278.1,113.7L284.7,117L285.4,122.5L291.9,127.9L290,134.1L285.4,136.6L284.6,142.8L277.3,148.4L273.2,147.4L270.7,151.4L267.2,146.8L263.4,149.7L249.3,147L249.2,149.6L243.7,152.7L237.4,148.8L235.2,153L224.4,150.9L221.4,154.5L213,155L198.6,152.5ZM169.6,77.2L163,80.7L159,78.8L163.5,66.7L169.2,69.9ZM350,227.5L343.8,222.6L337.5,221.7L327.9,205.9L328.2,198.4L330.1,191.6L318.7,190.1L316.6,188L309,180L316.4,167.1L322.1,164.5L325.9,159.5L329.6,161.3L345.7,154.4L347.9,159.1L352.3,159.1L358.7,154.3L357.5,142.8L360.3,139.1L360.5,134.1L365.2,130.1L366.6,132.1L375.7,126.4L384.9,133.7L386.2,139.9L385.6,145.5L381.7,149.5L381.5,156.5L387,158.4L388.2,163.2L384.3,171.8L385,176.3L390.9,186L396.2,191.8L400.1,193.1L394.5,202.6L397.2,206.6L403.7,208.7L401.8,211L391,214.4L387,211.3L376.9,215.4L374.8,213L367.6,213.7L359.9,219.4L356.4,223.4Z";
+const OUTLINE="M140.9,304.1L137.3,310.1L136,315.5L135.2,315.6L130.9,313.8L130.7,321.3L120.6,325.7L118.1,322.7L109.7,320.9L102.8,313.3L95.9,313.5L91.4,305.5L89.7,305.3L85.3,298.3L85,285.7L80.5,282.1L77.4,282.3L72.4,274.8L76.8,269.8L68.7,257.1L56.6,248.6L39.3,240.3L24.5,240L16.6,241.4L14.7,232.4L13.4,219.4L10,214.6L13.9,207.7L15.7,199.8L21.7,195.1L25.4,187.6L25.1,183.6L33.2,181.5L34.5,178.7L40.1,180.2L41.9,170.2L44.1,166.6L52,168.9L51.1,173.7L61.9,174.8L64,180L71,181.2L74,177.6L76.7,178.3L80.3,183.6L87.5,186.3L91,183.3L100.6,182.3L103.2,176.9L102.9,172.9L107.2,169.1L113.6,167.4L115.9,168.6L112.8,172.7L115.5,175.7L119,171.8L121.9,172.3L124.6,169.6L125.2,162.6L122.4,157.8L122.8,150.1L131.9,143.7L134.1,139L145.9,132.1L145,129L152.9,128.3L155.5,130.8L162.6,131.5L163.5,136.5L172.3,139.9L178.1,145.5L183.6,147.8L187.1,152.5L197.8,156.4L198.6,152.5L213,155L221.4,154.5L224.4,150.9L235.2,153L237.4,148.8L243.7,152.7L249.2,149.6L249.3,147L263.4,149.7L267.2,146.8L270.7,151.4L273.2,147.4L277.3,148.4L284.6,142.8L289.8,145.5L296,145.9L295.6,151.5L300.7,152.7L300.7,159.8L303.2,161L302.9,168.4L296.8,175.7L304.2,179.5L309,180L316.6,188L318.7,190.1L330.1,191.6L328.2,198.4L327.9,205.9L337.5,221.7L343.8,222.6L350,227.5L340.4,238L334.7,258.4L328.6,263L328.7,266.2L321.5,274L317.6,274.8L310.3,266.6L304.1,268.3L301.2,266.4L296.3,267.9L291.1,276.3L284.9,277.7L279.1,276.4L274.5,272.6L263.6,272.6L251.4,273.5L246.8,276.6L239,275.3L236.3,273.2L226.1,273.5L222.8,272.3L215.7,274.4L209.5,272.8L198.9,275.5L190.4,274.7L183.6,283.9L178.2,286.4L176.4,290.1L170.5,291.7L163.9,290.1L159.4,290.7L155.1,293.6L145.4,296.7Z";
+
+/* ---------- la carte : aplats de la palette du site, traits fins ---------- */
+const EMB={
+ almeria:'<path d="M-6-1a6 6 0 0 1 12 0M-6-1h12M0-2.2V3M0 3l-3 4M0 3l3 4" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="0" cy="-3.6" r="1.3" fill="currentColor"/>',
+ cadiz:'<path d="M-7-1q1.75-2.4 3.5 0t3.5 0 3.5 0 3.5 0M-7 3.4q1.75-2.4 3.5 0t3.5 0 3.5 0 3.5 0" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>',
+ cordoba:'<path d="M-5 6V0a5 5 0 1 1 10 0v6M-2.6 6V.4a2.6 2.6 0 1 1 5.2 0V6M-4.4-2.6l2 1M0-5v2.2M4.4-2.6l-2 1" fill="none" stroke="currentColor" stroke-width="1"/>',
+ granada:'<circle cx="0" cy="1.4" r="4.6" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M-2-3l-1.2-2.8 2 1 1.2-2 1.2 2 2-1L2-3" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><circle cx="-1.4" cy="1" r=".7" fill="currentColor"/><circle cx="1.6" cy="2.2" r=".7" fill="currentColor"/>',
+ huelva:'<path d="M-7 2.4h14l-2.4 3.8h-9.2zM0 2.4v-9.4M-4-5.6h8c.9 2 .9 4 0 6.2h-8c.9-2.2.9-4.2 0-6.2z" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>',
+ jaen:'<path d="M-6 6C-2 2 2-2 6-6" fill="none" stroke="currentColor" stroke-width="1"/><g fill="none" stroke="currentColor" stroke-width=".9"><ellipse cx="-3" cy="1" rx="2.6" ry="1.1" transform="rotate(-80 -3 1)"/><ellipse cx="1" cy="1.6" rx="2.6" ry="1.1" transform="rotate(10 1 1.6)"/><ellipse cx="2.6" cy="-4" rx="2.6" ry="1.1" transform="rotate(-70 2.6 -4)"/></g><circle cx="-1.6" cy="-2.4" r="1.6" fill="currentColor"/>',
+ malaga:'<g fill="none" stroke="currentColor" stroke-width="1">'+[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-3.4" rx="1.7" ry="3" transform="rotate(${a})"/>`).join("")+'</g><circle r="1.1" fill="currentColor"/>',
+ sevilla:'<circle cx="-2.2" cy="1.4" r="3.6" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="2.2" cy="1.4" r="3.6" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M2.2-4.8l1.6-1.6h-3.2z" fill="currentColor"/>'};
+/* cartes postales : Lille (la rencontre) et Saint-Malo (chez nous) */
+function gable(x,w,h,fill){const s=w/6;return `<path d="M${x} 58V${58-h}h${s}v-3h${s}v-3h${s*2}v3h${s}v3h${s}V58z" fill="${fill}"/><path d="M${x+w/2-2} 58v-5a2 2 0 0 1 4 0v5" fill="${C.olive}"/><path d="M${x+s} ${62-h}h${w-2*s}" stroke="${C.shade}" stroke-width=".5"/><rect x="${x+s*.9}" y="${64-h}" width="3" height="4" fill="${C.olive}"/><rect x="${x+w-s*.9-3}" y="${64-h}" width="3" height="4" fill="${C.olive}"/>`}
+const PIC={
+ lille:`<rect x="6" y="6" width="104" height="52" fill="#ebe3d3"/><circle cx="26" cy="20" r="7" fill="#e2d6c2"/>
+  ${gable(8,18,26,C.terra)}${gable(26,16,30,C.wall)}${gable(42,18,24,C.terra2)}${gable(60,16,28,C.wall)}
+  <rect x="80" y="22" width="13" height="36" fill="${C.wall}"/><rect x="90.4" y="22" width="2.6" height="36" fill="${C.shade}"/><path d="M78.6 22h15.8l-2.4-4h-11z" fill="${C.terra}"/>
+  <rect x="82" y="12" width="9" height="6" fill="${C.wall}"/><path d="M86.5 2l-4.5 10h9z" fill="${C.olive}"/><circle cx="86.5" cy="30" r="3" fill="${C.wall}" stroke="${C.ink}" stroke-width=".5"/><path d="M86.5 28v2l1.4 1" stroke="${C.ink}" stroke-width=".4" fill="none"/>
+  <path d="M83.4 54v-8a3.1 3.1 0 0 1 6.2 0v8" fill="${C.olive}"/><path d="M94 58h16" stroke="${C.shade}"/><path d="M6 58h104" stroke="${C.terra2}" stroke-width=".8"/>`,
+ malo:`<rect x="6" y="6" width="104" height="52" fill="#e8e6dc"/><path d="M66 14q4-3 8 0M74 12q3-2 6 0" stroke="${C.slate}" stroke-width=".6" fill="none"/>
+  <path d="M10 40V26l5-5 5 5v14zM20 40V24l6-6 6 6v16zM40 40V26l5-5 5 5v14zM66 40V25l6-6 6 6v15zM78 40V27l5-5 5 5v13z" fill="${C.granite}"/>
+  <path d="M10 26l5-5 5 5M20 24l6-6 6 6M40 26l5-5 5 5M66 25l6-6 6 6M78 27l5-5 5 5" fill="${C.slate}"/>
+  <path d="M56 40V22h6v18z" fill="${C.granite}"/><path d="M59 4l-3 18h6z" fill="${C.slate}"/><path d="M59 4v-2" stroke="${C.ink}" stroke-width=".5"/>
+  <path d="M8 50V38h3v-2h4v2h4v-2h4v2h4v-2h4v2h4v-2h4v2h4v-2h4v2h4v-2h4v2h4v-2h4v2h4v-2h4v2h3v-2h4v2h3v12z" fill="#cfc2a8"/><path d="M8 44h86M8 47h86" stroke="#bfb196" stroke-width=".4"/>
+  <rect x="6" y="50" width="104" height="8" fill="${C.water}"/><path d="M14 53h8M40 55h10M70 53h6" stroke="${C.wall}" stroke-width=".8"/>
+  <path d="M98 50l-6-.4c1 1.6 9 1.6 10 0z" fill="${C.brown}"/><path d="M97 49V36l7 12z" fill="${C.wall}" stroke="${C.ink}" stroke-width=".4"/><path d="M96 49V38l-5 10z" fill="${C.terra}"/>
+  <path d="M6 58h104" stroke="${C.terra2}" stroke-width=".8"/>`};
+const CARD={lille:{x:12,y:12,r:-3,line:"M70 96Q40 170 98 224"},malo:{x:232,y:14,r:3,line:"M286 98Q230 150 101 225"}};
+function postcard(k,st){const c=CARD[k],q=st.q,hid=q&&q.k===k&&q.hide&&!q.done;
+ const cap=st.res==null&&hid?"? ? ?":pick(NAME[k]);
+ const mark=st.res==null?"":st.res?`<g transform="translate(98 70)"><circle r="6.4" fill="${C.olive2}"/><path d="M-3 0l2 2 4-4" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>`
+  :`<g transform="translate(98 70)"><circle r="6.4" fill="${C.rust}"/><path d="M-2.4-2.4l4.8 4.8M2.4-2.4l-4.8 4.8" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></g>`;
+ return `<g transform="translate(${c.x} ${c.y}) rotate(${c.r} 58 40)">
+  ${st.cur?`<rect x="-4" y="-4" width="124" height="88" rx="3" fill="none" stroke="${C.gold}" class="acur"/>`:""}
+  <rect x="1.4" y="2" width="116" height="80" fill="#000" opacity=".06"/><rect width="116" height="80" fill="${C.wall}" stroke="${C.shade}" stroke-width=".8"/>${PIC[k]}
+  <text x="10" y="72" class="acap">${esc(cap)}</text>${mark}</g>`}
+function mapSvg(){
+ const st=G||{steps:[],i:-1},cur=st.steps[st.i]||null,res={};st.steps.forEach(s=>{if(s.done)res[s.k]=s.ok});
+ let s=`<defs><pattern id="aazu" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${C.wall}"/><path d="M4 .8L7.2 4 4 7.2 .8 4z" fill="${C.olive2}"/><circle cx="4" cy="4" r="1.1" fill="${C.gold}"/><path d="M0 0h8v8" fill="none" stroke="${C.gold}" stroke-width=".4"/></pattern></defs>
+  <rect width="${W}" height="${H}" fill="${C.paper}"/><path d="M0 244V${H}H${W}V226z" fill="${C.water}"/>`;
+ /* la mer, ses rides, ses noms */
+ [[30,262],[52,300],[20,318],[200,318],[250,302],[300,314],[332,290],[150,328]].forEach(([x,y])=>s+=`<path d="M${x} ${y}q3-2.6 6 0t6 0" fill="none" stroke="${C.water2}" stroke-width=".7"/>`);
+ s+=`<text x="14" y="318" class="asea">Océano Atlántico</text><text x="236" y="324" class="asea">Mar Mediterráneo</text>`;
+ s+=`<path d="${NEI}" fill="${C.sage}" stroke="${C.sage3}" stroke-width=".5"/>`;
+ ANDA.forEach(k=>{const r=res[k],on=cur&&cur.k===k&&!cur.done;
+  s+=`<path d="${PROV[k].d}" fill="${on?C.lamp:r===true?C.olive2:r===false?C.ko:C.wall}" stroke="${C.terra}" stroke-width=".7" stroke-linejoin="round"/>`});
+ s+=`<path d="${OUTLINE}" fill="none" stroke="${C.olive}" stroke-width="1.2" stroke-linejoin="round"/>`;
+ if(cur&&PROV[cur.k]&&!cur.done)s+=`<path d="${PROV[cur.k].d}" fill="none" stroke="${C.gold}" class="acur" stroke-linejoin="round"/>`;
+ /* les fils du voyage, de Lille et de Saint-Malo jusqu'à Séville */
+ s+=`<g fill="none" stroke="${C.gold}" stroke-width=".9" stroke-dasharray="2 3" opacity=".75"><path d="${CARD.lille.line}"/><path d="${CARD.malo.line}"/></g>`;
+ /* emblèmes et noms des provinces déjà jouées */
+ ANDA.forEach(k=>{if(res[k]==null)return;const[x,y]=PROV[k].c,ok=res[k];
+  s+=`<g transform="translate(${x} ${y-6})" color="${ok?"#fff":C.terra2}">${EMB[k]}</g><text x="${x}" y="${y+12}" class="aname${ok?" ok":""}">${esc(pick(NAME[k]))}</text>`});
+ /* Séville, l'étoile du voyage */
+ s+=`<g transform="translate(98.8 226.5)"><circle r="3.2" fill="${C.wall}" stroke="${C.gold}" stroke-width="1"/><circle r="1.3" fill="${C.rust}"/></g>`;
+ /* le drapeau vert et blanc du 28-F */
+ s+=`<g transform="translate(157 20)"><path d="M0 0v40" stroke="${C.brown}" stroke-width="1.2"/><circle cx="0" cy="-1" r="1.4" fill="${C.gold}"/>
+  <path d="M1 1c10-3 20 3 30 0 5-1.5 9-1.5 13 0v26c-4-1.5-8-1.5-13 0-10 3-20-3-30 0z" fill="${C.wall}" stroke="${C.olive}" stroke-width=".5"/>
+  <path d="M1 1c10-3 20 3 30 0 5-1.5 9-1.5 13 0v8.6c-4-1.5-8-1.5-13 0-10 3-20-3-30 0zM1 18.4c10-3 20 3 30 0 5-1.5 9-1.5 13 0V27c-4-1.5-8-1.5-13 0-10 3-20-3-30 0z" fill="${C.olive}"/>
+  <circle cx="22.4" cy="14" r="3.2" fill="${C.wall}" stroke="${C.gold}" stroke-width=".7"/></g>
+  <text x="180" y="78" class="aday">28 · F</text><text x="180" y="91" class="asub">${esc(t("day"))}</text>`;
+ ["lille","malo"].forEach(k=>s+=postcard(k,{q:cur,cur:cur&&cur.k===k&&!cur.done,res:res[k]}));
+ /* cadre d'azulejos */
+ s+=`<rect x="2" y="2" width="${W-4}" height="${H-4}" fill="none" stroke="url(#aazu)" stroke-width="4"/><rect x="4.5" y="4.5" width="${W-9}" height="${H-9}" fill="none" stroke="${C.gold}" stroke-width=".5"/>`;
+ return `<svg viewBox="0 0 ${W} ${H}" class="amap" role="img" aria-label="Andalucía">${s}</svg>`;
+}
+
+/* ---------- partie ---------- */
+let G=null,raf=0,last=0,nextT=0;
+function newGame(){
+ const order=["lille","malo",...shuf(ANDA.filter(k=>k!=="sevilla")),"sevilla"];
+ G={steps:order.map(makeQ),i:0,score:0,on:true,end:false,qt0:0,left:QT};
+}
+function paint(){
+ const b=box();if(!b)return;
+ b.querySelector(".amapw").innerHTML=mapSvg();
+ const q=G&&G.on?G.steps[G.i]:null,el=b.querySelector(".aq");
+ if(!q){el.innerHTML="";return}
+ const eb=q.k==="sevilla"?t("last"):q.which?t("which"):"";
+ el.innerHTML=`<p class="aeye"><span>${t("q")(G.i+1,G.steps.length)}</span>${eb?`<span>${esc(eb)}</span>`:""}</p><p class="aqt">${esc(pick(q.q))}</p>
+  <div class="aopts">${q.opts.map((o,j)=>`<button type="button" class="aopt${q.done?(o.ok?" ok":q.pick===j?" ko":" off"):""}" data-aopt="${j}"${q.done?" disabled":""}>${esc(pick(o.t))}</button>`).join("")}</div>
+  <p class="alate">${q.done&&q.pick==null?esc(t("late")):""}</p>`;
+}
+function hud(){const b=box();if(!b)return;const v=b.querySelectorAll(".ahud b");if(!v.length)return;
+ v[0].textContent=G?G.score:0;v[1].textContent=G&&G.on?Math.ceil(Math.max(0,G.left))+" s":QT+" s";
+ const bar=b.querySelector(".abar i");if(bar)bar.style.width=(G&&G.on?Math.max(0,G.left/QT)*100:100)+"%"}
+function popPts(n){const b=box();if(!b)return;const h=b.querySelector(".ahud");const e=document.createElement("span");e.className="apop";e.textContent="+"+n;h.appendChild(e);setTimeout(()=>e.remove(),1100)}
+function ask(){const q=G.steps[G.i];G.left=QT;G.qt0=0;paint();hud()}
+function answer(j){
+ const q=G.steps[G.i];if(!q||q.done)return;
+ q.done=true;q.pick=j;q.ok=j!=null&&q.opts[j].ok;
+ if(q.ok){q.pts=100+Math.max(0,Math.min(50,Math.round(50*G.left/QT)));G.score+=q.pts;popPts(q.pts);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+ else{q.pts=0;try{navigator.vibrate&&navigator.vibrate(50)}catch(e){}}
+ paint();hud();nextT=PAUSE;
+}
+function step(dt){
+ const q=G.steps[G.i];
+ if(q.done){nextT-=dt*1000;if(nextT<=0){if(G.i+1>=G.steps.length)finish();else{G.i++;ask()}}return}
+ G.left-=dt;if(G.left<=0){G.left=0;answer(null)}
+}
+function loop(ts){raf=0;if(!G||!G.on)return;
+ const b=box(),shown=b&&b.classList.contains("on")&&!document.hidden;
+ const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;
+ if(shown&&dt>0){step(dt);hud()}
+ if(G.on)raf=requestAnimationFrame(loop)}
+function start(){newGame();const b=box();b.classList.add("playing","played");b.querySelector(".bres").innerHTML="";
+ ask();last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+ b.querySelector(".ahud").scrollIntoView({block:"start",behavior:"smooth"})}
+function finish(){
+ G.on=false;G.end=true;cancelAnimationFrame(raf);
+ const sc=G.score,ok=G.steps.filter(s=>s.ok).length,old=best(),rec=old==null||sc>old;
+ if(rec&&!sim())store.set("mjAndaBest",sc);g.lastScore=rec?sc:old;
+ /* les 8 provinces andalouses en vert dans la même partie */
+ if(ANDA.every(k=>G.steps.some(s=>s.k===k&&s.ok))&&window.Badges&&!sim())Badges.earn("blancoyverde");
+ const b=box();b.classList.remove("playing");paint();hud();
+ b.querySelector(".bres").innerHTML=`<div class="card bdone"><span class="eyebrow">${t("done")}</span><p class="bbig tabnum">${g.fmt(sc)}</p><p class="muted">${esc(t("right")(ok))}</p>
+  <p>${rec?`<b>${t("rec")}</b>`:esc(t("notRec")(g.fmt(old)))}</p>${sim()?`<p class="muted">${MJ.mt("simNote")}</p>`:""}${MJ.nameForm()}
+  <button type="button" class="btn btn-primary" data-aplay>${t("again")}</button></div>`;
+ if(rec)MJ.submit(g,sc);
+}
+g.mount=(el)=>{
+ el.innerHTML=`<div class="gban" style="--img:url(${g.img})"><p>${esc(t("intro"))}</p></div>
+  <p class="muted bweek">${MJ.mt("week")(MJ.dFmt(g.from),MJ.dFmt(Date.parse(g.to)-3600e3))}</p>
+  <div class="bhud ahud"><span><small>${t("score")}</small><b class="btime tabnum">0</b></span><span><small>${t("time")}</small><b class="btime tabnum">${QT} s</b></span></div>
+  <div class="abar"><i></i></div><div class="amapw"></div><div class="aq"></div><div class="bres"></div>
+  <div class="bgo"><button type="button" class="btn btn-primary" data-aplay>${t("play")}</button>${best()!=null?`<span class="muted">${MJ.mt("best")} : <b class="tabnum">${g.fmt(best())}</b></span>`:""}</div>
+  <div class="mjboard"></div>`;
+ if(!G||!G.end)G=null;paint();hud();
+};
+g.refresh=()=>{const b=box();if(!b||(G&&G.on))return;g.mount(b);MJ.paintBoard(g)};
+document.addEventListener("click",e=>{
+ if(e.target.closest(`.sub[data-subp="${g.sub}"] [data-aplay]`)){e.preventDefault();start();return}
+ const o=e.target.closest(`.sub[data-subp="${g.sub}"] [data-aopt]`);if(o&&G&&G.on){e.preventDefault();answer(+o.dataset.aopt)}});
+document.addEventListener("keydown",e=>{if(!G||!G.on||!/^[1-4]$/.test(e.key))return;const b=box();if(!b||!b.classList.contains("on"))return;answer(+e.key-1)});
+
+const css=document.createElement("style");css.textContent=`
+.ahud{position:relative;padding:0 2px 6px}.ahud span{display:flex;flex-direction:column;gap:4px}.ahud span+span{align-items:flex-end}
+.ahud small{font:500 10.5px/1 var(--caps,var(--body));letter-spacing:.3em;text-transform:uppercase;color:var(--buganvilla)}
+.apop{position:absolute!important;left:50%;top:6px;transform:translateX(-50%);font:italic 600 22px/1 var(--display);color:#5e6b42;animation:apop 1.1s ease-out forwards;pointer-events:none}
+@keyframes apop{to{transform:translate(-50%,-18px);opacity:0}}
+.abar{height:3px;background:var(--line);margin:0 0 8px}.abar i{display:block;height:100%;width:100%;background:#b39663}
+.amap{display:block;width:100%;height:auto;outline:1px solid var(--line);user-select:none;-webkit-user-select:none}
+.amap .acur{stroke-width:2;animation:acur 1s ease-in-out infinite alternate}
+@keyframes acur{from{stroke-width:1;stroke-opacity:.5}to{stroke-width:3;stroke-opacity:1}}
+.amap .asea{font:italic 400 8.5px var(--display);fill:#8fa19a;letter-spacing:.06em}
+.amap .aname{font:600 7.6px var(--body,sans-serif);fill:#a8825a;text-anchor:middle;paint-order:stroke;stroke:#fbf8f2;stroke-width:2.4px}
+.amap .aname.ok{fill:#fff;stroke:#4b5634;stroke-width:2px}
+.amap .acap{font:italic 400 13px var(--display);fill:#2b2a28}
+.amap .aday{font:400 17px var(--display);fill:#2b2a28;text-anchor:middle;letter-spacing:.06em}
+.amap .asub{font:italic 400 9.5px var(--display);fill:#6e6058;text-anchor:middle}
+.aq{min-height:0}
+.aeye{display:flex;justify-content:space-between;gap:8px;margin:12px 0 4px;font:500 10.5px/1.3 var(--caps,var(--body));letter-spacing:.2em;text-transform:uppercase;color:var(--buganvilla)}
+.aqt{font:400 19px/1.3 var(--display);margin:0 0 12px}
+.aopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.aopt{font:inherit;font-size:14.5px;line-height:1.25;text-align:left;padding:11px 12px;min-height:52px;border:1px solid var(--line);background:#fbf8f2;color:var(--ink,#2b2a28);border-radius:4px;cursor:pointer;transition:background .2s,border-color .2s,opacity .2s}
+.aopt:active{background:#efe6d6}
+.aopt.ok{background:#6b7a4b;border-color:#5e6b42;color:#fff}
+.aopt.ko{background:#a0523a;border-color:#a0523a;color:#fff}
+.aopt.off{opacity:.45}
+.aopt:disabled{cursor:default}
+.alate{min-height:1.2em;margin:8px 0 0;color:#a0523a;font:italic 400 16px var(--display)}
+.sub.mj:not(.playing) .abar i{width:100%}
 `;document.head.appendChild(css);
 })();
