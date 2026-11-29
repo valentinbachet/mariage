@@ -33,7 +33,7 @@ const GAMES=[
  {id:"belen",sub:"mj-belen",from:"2026-12-20T00:00:00+01:00",to:"2026-12-27T00:00:00+01:00",label:L3("Belén","Belén","Belén"),img:"img/drape/jeu-belen.svg",ready:true},
  {id:"caramelos",sub:"mj-caramelos",from:"2027-01-01T00:00:00+01:00",to:"2027-01-08T00:00:00+01:00",label:L3("Reyes","Reyes","Reyes"),img:"img/drape/jeu-caramelos.svg",ready:true},
  {id:"andalucia",sub:"mj-28f",from:"2027-02-22T00:00:00+01:00",to:"2027-03-01T00:00:00+01:00",label:L3("28-F","28-F","28-F"),img:"img/drape/jeu-28f.svg",ready:true},
- {id:"santacruz",sub:"mj-santacruz",from:"2027-03-22T00:00:00+01:00",to:"2027-03-29T00:00:00+02:00",label:L3("Santa Cruz","Santa Cruz","Santa Cruz"),ready:false},
+ {id:"santacruz",sub:"mj-santacruz",from:"2027-03-22T00:00:00+01:00",to:"2027-03-29T00:00:00+02:00",label:L3("Santa Cruz","Santa Cruz","Santa Cruz"),img:"img/drape/jeu-santacruz.svg",ready:true},
  {id:"sevillanas",sub:"mj-sevillanas",from:"2027-04-12T00:00:00+02:00",to:"2027-04-19T00:00:00+02:00",label:L3("Sevillanas","Sevillanas","Sevillanas"),ready:false}
 ];
 const live=g=>g.ready&&!!g.mount&&(testMode()||(at(g.from)&&!at(g.to)));
@@ -43,6 +43,7 @@ window.MINIGAMES_ACTIVE=()=>GAMES.filter(live).map(g=>({id:g.id,sub:g.sub}));
 window.MG_ICONS={
  melchor:'<path d="M4 17.5L3 8l5 4 4-7 4 7 5-4-1 9.5z"/><path d="M4 21h16"/><circle cx="12" cy="13.5" r="1.3"/>',
  blancoyverde:'<path d="M5 21V3.5"/><path d="M5 4.5h14v11H5"/><path d="M5 8.2h14M5 11.8h14"/><circle cx="12" cy="10" r="1.3"/>',
+ hilo:'<circle cx="7.5" cy="16.5" r="4.5"/><path d="M3.6 14.6c2.2 1.4 5.6 1.4 7.8 0M3.2 17.6c2.6 1.4 6.4 1.4 8.6 0M6.2 12.2c-1 2.8-1 6.4.6 8.8"/><path d="M11.4 14.2c2.6-1 2-4.4 4.6-4.6s2.6 2.6 4.2 1.4-1-4.6.6-6.4"/>',
  pastorcillo:'<path d="M8 21V9.5a3.5 3.5 0 0 1 7 0v.8"/><path d="M15 10.3v1.2"/><path d="M5 21h10"/><path d="M18 3.2l.7 1.6 1.7.2-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z"/>'
 };
 const BADGES=[
@@ -51,7 +52,9 @@ const BADGES=[
  {id:"melchor",game:"caramelos",ico:"melchor",name:L3("Melchor","Melchor","Melchor"),
   how:L3("Attraper le caramel à couronne lancé par le char de Melchor.","Coger el caramelo de la corona que lanza la carroza de Melchor.","Catch the crowned sweet thrown from Melchor's float.")},
  {id:"blancoyverde",game:"andalucia",ico:"blancoyverde",name:L3("Blanco y verde","Blanco y verde","Blanco y verde"),
-  how:L3("Faire passer au vert les 8 provinces andalouses dans une même partie du 28-F.","Poner en verde las 8 provincias andaluzas en una misma partida del 28-F.","Turn all 8 Andalusian provinces green in a single 28-F game.")}
+  how:L3("Faire passer au vert les 8 provinces andalouses dans une même partie du 28-F.","Poner en verde las 8 provincias andaluzas en una misma partida del 28-F.","Turn all 8 Andalusian provinces green in a single 28-F game.")},
+ {id:"hilo",game:"santacruz",ico:"hilo",name:L3("Le Fil d'Ariane","El hilo de Ariadna","Ariadne's Thread"),
+  how:L3("Sortir du labyrinthe de Santa Cruz sans jamais revenir sur ses pas.","Salir del laberinto de Santa Cruz sin volver nunca sobre tus pasos.","Get out of the Santa Cruz maze without ever retracing your steps.")}
 ];
 function addBadges(){const B=window.BADGES_LIST;if(!B)return;
  BADGES.forEach(b=>{const g=GAMES.find(x=>x.id===b.game);if(!g||!g.ready||B.some(x=>x.id===b.id))return;B.push({...b,from:()=>g.from,until:()=>g.to})})}
@@ -927,5 +930,219 @@ const css=document.createElement("style");css.textContent=`
 .aopt:disabled{cursor:default}
 .alate{min-height:1.2em;margin:8px 0 0;color:#a0523a;font:italic 400 16px var(--display)}
 .sub.mj:not(.playing) .abar i{width:100%}
+`;document.head.appendChild(css);
+})();
+
+/* =====================================================================
+   SANTA CRUZ · 22-28 mars 2027
+   Perdu dans les ruelles du barrio : des Jardines de Murillo jusqu'à la Giralda.
+   Un nouveau labyrinthe à chaque partie, une lumière autour de soi, un fil rouge
+   qui se déroule derrière. Le classement garde le meilleur temps.
+   ===================================================================== */
+(function(){
+const MJ=window.MiniJeux,g=MJ.GAMES.find(x=>x.id==="santacruz");if(!g)return;
+const CW=7,CH=9,U=24,TOP=104,W=(2*CW+1)*U,H=TOP+(2*CH+1)*U,LIT=132,STEP=3;
+const T={
+ fr:{intro:"Le labyrinthe de la semaine : partez des Jardines de Murillo et retrouvez la Giralda à travers les ruelles de Santa Cruz, le plus vite possible. Faites glisser le doigt dans les ruelles (ou les flèches du clavier). Chaque partie dessine un autre barrio.",
+  play:"Jouer",again:"Rejouer",done:"¡La Giralda!",time:"Votre temps",rec:"Nouveau record !",notRec:t=>`Votre record reste ${t}.`,steps:n=>`${n} ruelles parcourues`},
+ es:{intro:"El laberinto de la semana: sal de los Jardines de Murillo y encuentra la Giralda por las callejuelas de Santa Cruz, lo más rápido posible. Desliza el dedo por las calles (o usa las flechas del teclado). Cada partida dibuja otro barrio.",
+  play:"Jugar",again:"Otra vez",done:"¡La Giralda!",time:"Tu tiempo",rec:"¡Nuevo récord!",notRec:t=>`Tu récord sigue siendo ${t}.`,steps:n=>`${n} callejuelas recorridas`},
+ en:{intro:"This week's maze: set off from the Jardines de Murillo and find your way to the Giralda through the alleys of Santa Cruz, as fast as you can. Slide your finger along the streets (or use the arrow keys). Every game draws a new barrio.",
+  play:"Play",again:"Play again",done:"¡La Giralda!",time:"Your time",rec:"New record!",notRec:t=>`Your record is still ${t}.`,steps:n=>`${n} alleys walked`}};
+const t=k=>(T[lang]||T.fr)[k]??T.fr[k];
+g.lower=true;
+g.fmt=ms=>{const s=ms/1000;return s<60?s.toFixed(1).replace(".",lang==="en"?".":",")+" s":Math.floor(s/60)+" min "+String(Math.floor(s%60)).padStart(2,"0")};
+const C={paper:"#efe6d6",street:"#e7dcc8",cob:"#d9ccb4",wall:"#fbf8f2",shade:"#ddd1bb",olive:"#5e6b42",olive2:"#6b7a4b",sage:"#dfe3cc",sage3:"#a3ad86",gold:"#b39663",terra:"#c29a6b",terra2:"#a8825a",brick:"#d6b48a",ink:"#2b2a28",red:"#c4553e",orange:"#d08a3a"};
+const n1=v=>+v.toFixed(1);
+const NAMES=["Calle Vida","Callejón del Agua","Calle Pimienta","Calle Susona","Calle Mesón del Moro","Calle Gloria","Calle Mariscal","Calle Reinoso","Calle Lope de Rueda","Calle Santa Teresa","Calle Ximénez de Enciso","Calle Rodrigo Caro"];
+const PLAZAS=["Plaza de Doña Elvira","Plaza de Santa Cruz","Plaza de los Venerables","Plaza de Alfaro"];
+function rngNew(){return window.Live&&Live.rng?Live.rng((Math.random()*4294967295)>>>0):Math.random}
+
+/* ---------- le labyrinthe (« growing tree » : surtout des couloirs qui serpentent, quelques impasses) ---------- */
+const DX=[0,1,0,-1],DY=[-1,0,1,0],BIT=[1,2,4,8],OPP=[4,8,1,2];
+function grow(r){
+ const o=[...Array(CH)].map(()=>Array(CW).fill(0)),inn=o.map(l=>l.map(()=>false)),act=[[CW-1,CH-1]];inn[CH-1][CW-1]=true;
+ while(act.length){const i=r()<.75?act.length-1:Math.floor(r()*act.length),[x,y]=act[i];
+  const ds=[0,1,2,3].filter(d=>{const a=x+DX[d],b=y+DY[d];return a>=0&&b>=0&&a<CW&&b<CH&&!inn[b][a]});
+  if(!ds.length){act.splice(i,1);continue}
+  const d=ds[Math.floor(r()*ds.length)],a=x+DX[d],b=y+DY[d];o[y][x]|=BIT[d];o[b][a]|=OPP[d];inn[b][a]=true;act.push([a,b])}
+ return o;
+}
+function solLen(o){const dist=new Map([[(CW-1)+","+(CH-1),0]]),q=[[CW-1,CH-1]];
+ while(q.length){const[x,y]=q.shift();for(let d=0;d<4;d++)if(o[y][x]&BIT[d]){const k=(x+DX[d])+","+(y+DY[d]);if(!dist.has(k)){dist.set(k,dist.get(x+","+y)+1);q.push([x+DX[d],y+DY[d]])}}}
+ return dist.get("0,0")}
+/* ni trop direct, ni interminable : un chemin de 22 à 40 ruelles */
+function maze(r){let o;for(let i=0;i<60;i++){o=grow(r);const n=solLen(o);if(n>=22&&n<=40)break}return o}
+const cx=x=>(2*x+1.5)*U,cy=y=>TOP+(2*y+1.5)*U;
+
+/* ---------- la Giralda (base au sol en 0,0, ~100 de haut) ---------- */
+function giralda(){
+ let s=`<rect x="-10" y="-66" width="20" height="66" fill="${C.brick}"/><rect x="6.6" y="-66" width="3.4" height="66" fill="${C.terra}"/>`;
+ /* sebka : losanges des faces hautes */
+ for(let y=-60;y<-36;y+=6)s+=`<path d="M-6 ${y+3}l3-3 3 3 3-3 3 3M-6 ${y+3}l3 3 3-3 3 3 3-3" fill="none" stroke="${C.terra2}" stroke-width=".5"/>`;
+ s+=`<path d="M-1.6 -24v-5a1.6 1.6 0 0 1 3.2 0v5zM-1.6 -12v-5a1.6 1.6 0 0 1 3.2 0v5z" fill="${C.olive}"/><path d="M-10 -66h20" stroke="${C.terra2}" stroke-width="1"/>
+ <rect x="-7.6" y="-82" width="15.2" height="16" fill="${C.wall}"/><rect x="4.6" y="-82" width="3" height="16" fill="#e6dccb"/>
+ <path d="M-5.6 -68v-8a2 2 0 0 1 4 0v8zM1.6 -68v-8a2 2 0 0 1 4 0v8z" fill="${C.olive}"/><circle cx="-3.6" cy="-73" r="1" fill="${C.gold}"/><circle cx="3.6" cy="-73" r="1" fill="${C.gold}"/>
+ <path d="M-8.4 -82h16.8M-8.4 -66.6h16.8" stroke="${C.terra}" stroke-width="1"/>
+ <rect x="-5.4" y="-91" width="10.8" height="9" fill="${C.wall}"/><path d="M-1.4 -83v-5a1.4 1.4 0 0 1 2.8 0v5z" fill="${C.olive}"/><path d="M-6 -91h12" stroke="${C.terra}" stroke-width=".9"/>
+ <rect x="-3.6" y="-97" width="7.2" height="6" fill="${C.wall}"/><path d="M-4 -97h8" stroke="${C.terra}" stroke-width=".8"/>
+ <path d="M-2.8 -97a2.8 3.4 0 0 1 5.6 0z" fill="${C.olive2}"/><path d="M0 -100.4v-8" stroke="${C.gold}" stroke-width=".8"/><circle cx="0" cy="-102" r="1" fill="${C.gold}"/><circle cx="0" cy="-104.4" r=".8" fill="${C.gold}"/>
+ <path d="M0 -108.4l3.6 1.4-3.6 1.2" fill="${C.gold}"/>`;
+ return s;
+}
+/* ---------- le décor (fixe pour une partie) ---------- */
+function scene(o,r,marks){
+ let s=`<defs><pattern id="sctuile" width="5" height="6" patternUnits="userSpaceOnUse"><rect width="5" height="6" fill="${C.terra}"/><path d="M0 6V1.6a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="${C.terra2}" stroke-width=".5"/></pattern>
+  <pattern id="scazu" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="${C.wall}"/><path d="M2 .4L3.6 2 2 3.6.4 2z" fill="#5f7d8c"/></pattern>
+  <radialGradient id="sclit"><stop offset=".62" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+  <mask id="scfog" maskUnits="userSpaceOnUse" x="0" y="${TOP}" width="${W}" height="${H-TOP}"><rect x="0" y="${TOP}" width="${W}" height="${H-TOP}" fill="#fff"/><circle class="sclight" r="${LIT}" fill="url(#sclit)"/></mask></defs>
+ <rect width="${W}" height="${H}" fill="${C.paper}"/><circle cx="${W-58}" cy="42" r="24" fill="#e6d9c0"/>`;
+ /* la ligne des toits de la cathédrale, au loin */
+ s+=`<path d="M70 ${TOP}V86h40v-8h8v8h34V74l10-8 10 8v12h30v-6h8v6h46V80h30v${TOP-80}z" fill="#e6dccb"/><path d="M200 66v-8M197 61h6" stroke="#d9ccb4" stroke-width="1.2"/>`;
+ s+=`<g transform="translate(${cx(0)} ${TOP+4})">${giralda()}</g>`;
+ /* rues pavées */
+ s+=`<rect x="0" y="${TOP}" width="${W}" height="${H-TOP}" fill="${C.street}"/>`;
+ for(let i=0;i<220;i++){const x=n1(r()*W),y=n1(TOP+r()*(H-TOP));s+=`<path d="M${x} ${y}h${n1(1.6+r()*2.4)}" stroke="${C.cob}" stroke-width=".9" stroke-linecap="round"/>`}
+ /* murs : unités (i,j) de la grille fine ; une unité est un mur si elle n'est pas une rue */
+ const NX=2*CW+1,NY=2*CH+1,street=(i,j)=>{
+  if(i===1&&j===0)return true;                         /* la sortie vers la Giralda */
+  if(i===NX-1&&j===NY-2)return true;                   /* l'entrée, côté Murillo */
+  if(i<=0||j<=0||i>=NX-1||j>=NY-1)return false;
+  if(i%2&&j%2)return true;if(!(i%2)&&!(j%2))return false;
+  if(!(i%2)){const x=(i-2)/2,y=(j-1)/2;return !!(o[y][x]&2)}
+  const x=(i-1)/2,y=(j-2)/2;return !!(o[y][x]&4)};
+ let walls="",roofs="",shades="";
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=i*U-U/2,y=TOP+j*U-U/2;
+  if(street(i,j)){
+   if(j>0&&!street(i,j-1))shades+=`<rect x="${x}" y="${y}" width="${U}" height="5" fill="${C.shade}"/>`;
+   if(i>0&&!street(i-1,j))shades+=`<rect x="${x}" y="${y}" width="4" height="${U}" fill="${C.shade}"/>`;
+   continue}
+  const xx=Math.max(0,x),yy=Math.max(TOP,y),ww=Math.min(W,x+U)-xx,hh=Math.min(H,y+U)-yy;
+  walls+=`<rect x="${xx}" y="${yy}" width="${ww}" height="${hh}"/>`;
+ }
+ s+=shades+`<g fill="${C.wall}">${walls}</g>`;
+ /* azoteas : quelques toits de tuiles, petits patios, cheminées */
+ for(let j=0;j<NY;j+=2)for(let i=0;i<NX;i+=2){if(street(i,j))continue;const x=i*U-U/2,y=TOP+j*U-U/2,k=r();
+  if(i===0||j===0||i===NX-1||j===NY-1)continue;
+  if(k<.22)roofs+=`<rect x="${x+3}" y="${y+3}" width="${U-6}" height="${U-6}" fill="url(#sctuile)"/>`;
+  else if(k<.34)roofs+=`<rect x="${x+6}" y="${y+6}" width="${U-12}" height="${U-12}" fill="${C.sage}" stroke="${C.sage3}" stroke-width=".5"/><circle cx="${x+U/2}" cy="${y+U/2}" r="2.6" fill="${C.olive2}"/>`;
+  else if(k<.46)roofs+=`<rect x="${x+U/2-2}" y="${y+U/2-2}" width="4" height="4" fill="${C.shade}"/>`;
+ }
+ s+=roofs;
+ /* bordure du barrio */
+ s+=`<rect x=".5" y="${TOP+.5}" width="${W-1}" height="${H-TOP-1}" fill="none" stroke="${C.terra}" stroke-width="1"/>`;
+ /* placettes : un oranger dans un coin de la rue */
+ marks.plazas.forEach(([x,y])=>{const X=cx(x),Y=cy(y);s+=`<circle cx="${X-6}" cy="${Y-6}" r="6.4" fill="${C.olive2}"/><circle cx="${X-8}" cy="${Y-8}" r="2.6" fill="${C.olive}" opacity=".5"/>`+
+  [[-3,-9],[-9,-3],[-4,-3]].map(([a,b])=>`<circle cx="${X+a}" cy="${Y+b}" r="1.1" fill="${C.orange}"/>`).join("")});
+ /* plaques d'azulejo au coin des rues */
+ marks.names.forEach(([x,y])=>{const X=cx(x),Y=cy(y);s+=`<rect x="${X-5}" y="${Y-U/2-.5}" width="10" height="4.6" fill="url(#scazu)" stroke="#5f7d8c" stroke-width=".4"/>`});
+ /* l'entrée : bout de jardin de Murillo */
+ s+=`<path d="M${W-3} ${cy(CH-1)-13}v26" stroke="${C.olive2}" stroke-width="4"/>`;
+ return s;
+}
+/* ---------- partie ---------- */
+let G=null,raf=0,drag=false;
+const box=()=>document.querySelector(`.sub[data-subp="${g.sub}"]`);
+const best=()=>store.get("mjSantaBest",null);
+const sim=()=>simOffset!=null;
+function newGame(){
+ const r=rngNew(),o=maze(r),cells=[];for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)if(!(x===0&&y===0)&&!(x===CW-1&&y===CH-1))cells.push([x,y]);
+ cells.sort(()=>r()-.5);
+ const names={},plazas=[];
+ cells.slice(0,2).forEach((c,i)=>{plazas.push(c);names[c]=PLAZAS[(i+Math.floor(r()*4))%4]});
+ [...NAMES].sort(()=>r()-.5).slice(0,8).forEach((n,i)=>{const c=cells[2+i];if(c&&o[c[1]][c[0]]&1)names[c]=n});
+ const marks={plazas,names:Object.keys(names).map(k=>k.split(",").map(Number)).filter(c=>!plazas.some(p=>p[0]===c[0]&&p[1]===c[1]))};
+ G={o,names,x:CW-1,y:CH-1,path:[[CW-1,CH-1]],seen:new Set([(CW-1)+","+(CH-1)]),back:false,moves:0,t0:0,end:0,svg:scene(o,r,marks)};
+}
+function thread(){return G.path.map(([x,y],i)=>(i?"L":"M")+cx(x)+" "+cy(y)).join("")+(G.end?`L${cx(0)} ${TOP+4}`:"")}
+function drawBoard(){
+ const b=box();if(!b||!G)return;
+ b.querySelector(".scstage").innerHTML=`<svg viewBox="0 0 ${W} ${H}" class="scscene" role="img" aria-label="Santa Cruz">${G.svg}
+  <path d="M${W} ${cy(CH-1)}H${cx(CW-1)}" stroke="${C.red}" stroke-width="1.6" fill="none"/>
+  <rect x="0" y="${TOP}" width="${W}" height="${H-TOP}" fill="${C.paper}" opacity=".86" mask="url(#scfog)" class="scfogr"/>
+  <path class="scthread" d="${thread()}" stroke="${C.red}" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <g class="scme"><circle r="7.4" fill="${C.wall}" stroke="${C.olive}" stroke-width="1.6"/><circle r="3.4" fill="${C.olive}"/></g>
+  <circle cx="${W-8}" cy="${cy(CH-1)}" r="5" fill="${C.red}"/><path d="M${W-12} ${cy(CH-1)-2}q4 3 8 0M${W-12} ${cy(CH-1)+1.6}q4 3 8 0" stroke="#a0423a" stroke-width=".6" fill="none"/>
+  <text class="scname" x="${W/2}" y="${TOP+16}"></text></svg>
+  <div class="bhud"><span class="btime tabnum">0,0 s</span><span class="scst muted"></span></div>`;
+ place(true);
+}
+function place(instant){
+ const b=box();if(!b)return;const me=b.querySelector(".scme"),li=b.querySelector(".sclight"),th=b.querySelector(".scthread");
+ const X=cx(G.x),Y=cy(G.y);
+ if(me){me.style.transition=instant?"none":"";me.setAttribute("transform",`translate(${X} ${Y})`)}
+ if(li){li.setAttribute("cx",X);li.setAttribute("cy",Y)}
+ if(th)th.setAttribute("d",thread());
+}
+let nameT=0;
+function showName(n){const el=box()&&box().querySelector(".scname");if(!el)return;el.textContent=n;el.classList.remove("on");void el.getBBox;requestAnimationFrame(()=>el.classList.add("on"));clearTimeout(nameT);nameT=setTimeout(()=>el.classList.remove("on"),1600)}
+function can(x,y,d){return !!(G.o[y][x]&BIT[d])}
+function step(d){
+ if(!G||!G.t0||G.end||!can(G.x,G.y,d))return false;
+ G.x+=DX[d];G.y+=DY[d];G.moves++;const k=G.x+","+G.y;
+ if(G.seen.has(k))G.back=true;G.seen.add(k);G.path.push([G.x,G.y]);
+ const n=G.names[k];if(n)showName(n);
+ if(G.x===0&&G.y===0)finish();
+ return true;
+}
+/* chemin le plus court (au plus STEP pas) vers la case visée : suit le doigt même s'il va vite */
+function route(tx,ty){
+ const prev=new Map([[G.x+","+G.y,null]]);let q=[[G.x,G.y,0]];
+ while(q.length){const[x,y,n]=q.shift();if(x===tx&&y===ty){const out=[];let k=x+","+y;while(prev.get(k)){out.unshift(prev.get(k)[1]);k=prev.get(k)[0]}return out}
+  if(n>=STEP)continue;
+  for(let d=0;d<4;d++)if(can(x,y,d)){const a=x+DX[d],b=y+DY[d],k=a+","+b;if(!prev.has(k)){prev.set(k,[x+","+y,d]);q.push([a,b,n+1])}}}
+ return null;
+}
+function toward(e){
+ const svg=box()&&box().querySelector(".scscene");if(!svg||!G||!G.t0||G.end)return;
+ const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+ const tx=Math.floor((p.x-U/2)/(2*U)),ty=Math.floor((p.y-TOP-U/2)/(2*U));
+ if(tx<0||ty<0||tx>=CW||ty>=CH||(tx===G.x&&ty===G.y))return;
+ const rt=route(tx,ty);if(!rt)return;
+ for(const d of rt){step(d);if(G.end)break}
+ place();try{navigator.vibrate&&navigator.vibrate(6)}catch(err){}
+}
+function tick(){if(!G||G.end)return;const b=box();if(!b)return;const el=b.querySelector(".btime");if(el)el.textContent=g.fmt(now()-G.t0);raf=requestAnimationFrame(tick)}
+function start(){newGame();const b=box();b.classList.add("playing","played");b.querySelector(".bres").innerHTML="";drawBoard();G.t0=now();cancelAnimationFrame(raf);tick();
+ showName("Jardines de Murillo");b.querySelector(".scstage").scrollIntoView({block:"start",behavior:"smooth"})}
+function finish(){
+ G.end=now();cancelAnimationFrame(raf);const ms=G.end-G.t0;
+ if(!G.back&&window.Badges&&!sim())Badges.earn("hilo");
+ try{navigator.vibrate&&navigator.vibrate([20,40,60])}catch(e){}
+ const old=best(),rec=old==null||ms<old;if(rec&&!sim())store.set("mjSantaBest",ms);
+ g.lastScore=rec?ms:old;
+ const b=box();b.classList.remove("playing");place();
+ b.querySelector(".btime").textContent=g.fmt(ms);
+ const fr=b.querySelector(".scfogr");if(fr)fr.style.opacity="0";
+ b.querySelector(".bres").innerHTML=`<div class="card bdone"><span class="eyebrow">${t("done")}</span><p class="bbig tabnum">${g.fmt(ms)}</p><p class="muted">${esc(t("steps")(G.moves))}</p>
+  <p>${rec?`<b>${t("rec")}</b>`:esc(t("notRec")(g.fmt(old)))}</p>${sim()?`<p class="muted">${MJ.mt("simNote")}</p>`:""}${MJ.nameForm()}
+  <button type="button" class="btn btn-primary" data-scplay>${t("again")}</button></div>`;
+ if(rec)MJ.submit(g,ms);
+}
+g.mount=(el)=>{
+ el.innerHTML=`<div class="gban" style="--img:url(${g.img})"><p>${esc(t("intro"))}</p></div>
+  <p class="muted bweek">${MJ.mt("week")(MJ.dFmt(g.from),MJ.dFmt(Date.parse(g.to)-3600e3))}</p>
+  <div class="scstage"></div><div class="bres"></div>
+  <div class="bgo"><button type="button" class="btn btn-primary" data-scplay>${t("play")}</button>${best()!=null?`<span class="muted">${MJ.mt("best")} : <b class="tabnum">${g.fmt(best())}</b></span>`:""}</div>
+  <div class="mjboard"></div>`;
+ newGame();drawBoard();
+};
+g.refresh=()=>{const b=box();if(!b||(G&&G.t0&&!G.end))return;g.mount(b);MJ.paintBoard(g)};
+document.addEventListener("click",e=>{if(e.target.closest(`.sub[data-subp="${g.sub}"] [data-scplay]`)){e.preventDefault();start()}});
+document.addEventListener("pointerdown",e=>{const s=e.target.closest(`.sub[data-subp="${g.sub}"].playing .scscene`);if(!s)return;e.preventDefault();drag=true;try{s.setPointerCapture(e.pointerId)}catch(err){}toward(e)});
+document.addEventListener("pointermove",e=>{if(drag)toward(e)});
+["pointerup","pointercancel"].forEach(k=>document.addEventListener(k,()=>{drag=false}));
+document.addEventListener("keydown",e=>{const d={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3}[e.key];if(d==null||!G||!G.t0||G.end)return;
+ const b=box();if(!b||!b.classList.contains("playing")||!b.offsetParent)return;e.preventDefault();if(step(d))place()});
+
+const css=document.createElement("style");css.textContent=`
+.scstage{position:relative;margin:0 -4px}
+.scscene{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;outline:0;box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(94,80,50,.08)}
+.sub.mj.playing .scscene{touch-action:none;cursor:pointer}
+.scme{transition:transform .12s ease-out}
+.scfogr{transition:opacity .8s}
+.scname{font:italic 600 15px var(--display);fill:#6d5e45;text-anchor:middle;paint-order:stroke;stroke:#efe6d6;stroke-width:5px;opacity:0;transition:opacity .3s}
+.scname.on{opacity:1}
+.scst{font-size:13px}
 `;document.head.appendChild(css);
 })();
