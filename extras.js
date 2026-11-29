@@ -331,6 +331,11 @@ function init(){
  try{console.log("%c¡Hola, curioso! 👀  Un secret de plus : il n'y en a pas dans la console. Allez danser.","font:16px Georgia;color:#6b7a4b")}catch(e){}
 }
 if(window.Profile)Profile.on(()=>{renderSecrets();renderMur()});
-window.Extras={EGGS,refresh(){paintSky();renderSecrets();renderMur();loadPhotos()},fiesta,found,rsvpYes:()=>fiesta(x("yesT"),x("yesSub"))};
+const ST={fr:["Mes secrets",(a,b)=>`${a} sur ${b}`],es:["Mis secretos",(a,b)=>`${a} de ${b}`],en:["My secrets",(a,b)=>`${a} of ${b}`]};
+function secretsHtml(){const f=store.get("eggs",[]).filter(i=>EGGS.includes(i));if(!f.length)return"";const L=ST[lang]||ST.fr,N=EGG_NAME[lang]||EGG_NAME.fr;
+ return `<div class="sbox" id="mySecrets"><div class="bhead"><span class="eyebrow">${L[0]}</span><span class="bcount tabnum">${L[1](f.length,EGGS.length)}</span></div><ul>${EGGS.filter(e=>f.includes(e)).map(e=>`<li><span aria-hidden="true">🗝️</span>${esc(N[e]||"")}</li>`).join("")}</ul></div>`}
+document.addEventListener("click",e=>{if(!e.target.closest("#secrets"))return;if(!window.Profile)return;Profile.open();setTimeout(()=>{const b=document.getElementById("mySecrets");b&&b.scrollIntoView({block:"center",behavior:"smooth"})},500)});
+const sCss=document.createElement("style");sCss.textContent=`#secrets{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.sbox{border-top:1px solid var(--line);margin-top:10px;padding-top:14px;display:grid;gap:8px}.sbox ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.sbox li{display:flex;gap:10px;align-items:center;font-size:15px}`;document.head.appendChild(sCss);
+window.Extras={EGGS,secretsHtml,refresh(){paintSky();renderSecrets();renderMur();loadPhotos()},fiesta,found,rsvpYes:()=>fiesta(x("yesT"),x("yesSub"))};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();

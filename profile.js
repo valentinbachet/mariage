@@ -110,17 +110,18 @@ function open(reason){
  close(true);sheet=document.createElement("div");sheet.className="psheet";sheet.setAttribute("role","dialog");
  const draw=(stage,msg)=>{
   let body;
-  if(Pf.id)body=`${reason&&Pf.needPin?`<p>${esc(reason)}</p>`:""}<p class="pwho">👤 <b>${esc(t("logged")(Pf.name||"…"))}</b></p>${Pf.needPin?`${reason?"":`<p>${t("setPin")}</p>`}<input id="pfPin" class="pin" inputmode="numeric" maxlength="4" placeholder="••••"><button type="button" class="btn btn-gold" data-pf="pin">${t("save")}</button>`:""}
+  if(Pf.id)body=`${reason&&Pf.needPin?`<p>${esc(reason)}</p>`:""}<p class="pwho">👤 <b>${esc(t("logged")(Pf.name||"…"))}</b></p>${Pf.needPin?`${reason?"":`<p>${t("setPin")}</p>`}<input id="pfPin" class="pin" type="password" name="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="••••"><button type="submit" class="btn btn-gold" data-pf="pin">${t("save")}</button>`:""}
    <button type="button" class="btn btn-ghost btn-sm" data-pf="out">${t("logout")}</button>`;
   else body=`<p>${reason?esc(reason):t("why")}</p>
-   <label>${t("email")}<input id="pfE" type="email" autocomplete="email" inputmode="email" value="${esc(store.get("profE","")||(typeof R!=="undefined"&&R&&R.email)||"")}"></label>
-   <label>${stage==="new"?t("codeNew"):t("code")}<input id="pfC" class="pin" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="••••"></label>
+   <label>${t("email")}<input id="pfE" type="email" name="email" autocomplete="username" inputmode="email" value="${esc(store.get("profE","")||(typeof R!=="undefined"&&R&&R.email)||"")}"></label>
+   <label>${stage==="new"?t("codeNew"):t("code")}<input id="pfC" class="pin" type="password" name="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="${stage==="new"?"new-password":"current-password"}" placeholder="••••"></label>
    ${stage==="new"?`<label class="pnew">${t("newP")}<input id="pfN" maxlength="30" autocomplete="given-name" value="${esc(knownName0())}"></label>`:""}
-   <button type="button" class="btn btn-gold" data-pf="go">${stage==="new"?t("create"):t("go")}</button>${srv()?`<button type="button" class="plink" data-pf="forgot">${t("forgotBtn")}</button>`:`<small>${t("forgot")}</small>`}`;
-  sheet.innerHTML=`<div class="pcard"><button type="button" class="px" data-pf="x" aria-label="${t("close")}">×</button><span class="eyebrow">${t("title")}</span>${body}<p class="perr">${msg?esc(msg):""}</p></div>`;
+   <button type="submit" class="btn btn-gold" data-pf="go">${stage==="new"?t("create"):t("go")}</button>${srv()?`<button type="button" class="plink" data-pf="forgot">${t("forgotBtn")}</button>`:`<small>${t("forgot")}</small>`}`;
+  sheet.innerHTML=`<form class="pcard" action="#" autocomplete="on" novalidate><button type="button" class="px" data-pf="x" aria-label="${t("close")}">×</button><span class="eyebrow">${t("title")}</span>${body}<p class="perr">${msg?esc(msg):""}</p></form>`;
   sheet.dataset.stage=stage||"";
  };
  draw(Pf.id&&Pf.needPin?"pin":"");document.body.appendChild(sheet);requestAnimationFrame(()=>sheet.classList.add("on"));
+ sheet.addEventListener("submit",e=>e.preventDefault());
  sheet.addEventListener("click",async e=>{
   if(e.target===sheet){close();return}const b=e.target.closest("[data-pf]");if(!b)return;const a=b.dataset.pf;
   if(a==="x"){close();return}

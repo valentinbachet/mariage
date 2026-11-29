@@ -179,7 +179,7 @@ function html(){
  const list=BADGES.filter(visible),n=list.filter(b=>has(b.id)).length,tot=list.filter(b=>!closed(b)).length;
  return `<div class="bbox"><div class="bhead"><span class="eyebrow">${t("title")}</span><span class="bcount tabnum">${t("n")(n,tot)}</span></div>
   <div class="bgrid">${list.map(b=>`<button type="button" class="bitem${unseenB.has(b.id)?" fresh":""}${closed(b)?" closed":""}" data-bdg="${b.id}">${medal(b)}<span class="bname">${esc(pick(b.name))}</span>${podRank(b.id)}</button>`).join("")}</div>
-  <p class="bhint">${isAdmin()?t("maries"):(window.Profile&&Profile.id)?t("tapHint"):t("keep")}</p></div>`;
+  <p class="bhint">${isAdmin()?t("maries"):(window.Profile&&Profile.id)?t("tapHint"):t("keep")}</p>${window.Extras&&Extras.secretsHtml?Extras.secretsHtml():""}</div>`;
 }
 function podRank(id){if(!pod||!pod[id])return"";const r=sorted(pod[id]).findIndex(x=>x.k===myKey());return r>=0&&r<3?`<span class="brank r${r+1}">${r+1}</span>`:""}
 const sorted=o=>Object.entries(o||{}).filter(([k,v])=>v&&v.t).map(([k,v])=>({k,n:v.n,t:v.t})).sort((a,b)=>a.t-b.t);
@@ -214,7 +214,7 @@ function card(id){const b=byId(id);
  el.addEventListener("click",()=>{close();if(window.Profile)Profile.open();setTimeout(()=>detail(id),350)});setTimeout(close,(b.how?7000:4200)+(noProfile()?2500:0));
 }
 function noProfile(){return !!(window.Profile&&window.Live&&!Profile.id)}
-const egCss=document.createElement("style");egCss.textContent=`.eg-how{font:400 13.5px/1.35 var(--body);color:#4a3f2a}.eg-reg{font:500 12.5px/1.35 var(--body);color:#8a6a1f;margin-top:3px}`;document.head.appendChild(egCss);
+const egCss=document.createElement("style");egCss.textContent=`.bitem:not(:has(.got)) .bname{opacity:1;color:var(--ink);font-style:normal}.bitem.closed:not(:has(.got)) .bname{color:var(--ink-soft)}.eg-how{font:400 13.5px/1.35 var(--body);color:#4a3f2a}.eg-reg{font:500 12.5px/1.35 var(--body);color:#8a6a1f;margin-top:3px}`;document.head.appendChild(egCss);
 
 /* petit point sur l'icône du profil */
 function dot(){const b=document.querySelector(".hero .topbar .pbtn");if(b)b.classList.toggle("bnew",unseenB.size>0);
