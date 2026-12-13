@@ -25,7 +25,11 @@ const I={
  speedy:'<circle cx="13" cy="13.5" r="7"/><path d="M13 13.5V9.5M11 3.5h4M13 3.5v3"/><path d="M2.5 11h3M2 14h3.5M2.5 17h3"/>',
  indiana:'<path d="M3 16.5c3 1.5 15 1.5 18 0"/><path d="M6 16c.3-4 1-8 3-9s3 .8 3 .8 1-1.8 3-.8 2.7 5 3 9"/><path d="M6.6 13.5c3.5 1 7.3 1 10.8 0"/>',
  plume:'<path d="M20 3.5C11 5 6.5 11 5 20"/><path d="M20 3.5c-.5 6-4 11-11 12.5"/><path d="M9.5 11.5l4 1M7.5 15.5l3.5.5"/>',
- dernier:'<path d="M6 4h12l-6 7.5z"/><path d="M12 11.5V19M8.5 20h7"/><path d="M14.5 6.5l3-4"/><circle cx="18" cy="2.5" r="1"/>'
+ dernier:'<path d="M6 4h12l-6 7.5z"/><path d="M12 11.5V19M8.5 20h7"/><path d="M14.5 6.5l3-4"/><circle cx="18" cy="2.5" r="1"/>',
+ pista:'<path d="M12 2.5c3.6 0 6 2.6 6 6.2 0 3.7-2.6 6.4-6 6.4s-6-2.7-6-6.4c0-3.6 2.4-6.2 6-6.2z"/><path d="M10.8 15l-.3 2.5h3l-.3-2.5"/><rect x="10.5" y="17.5" width="3" height="4" rx="1"/><circle cx="18.6" cy="17.6" r="2.2"/><path d="M9.8 6.5h.01M12 6.5h.01M14.2 6.5h.01M9.8 9h.01M12 9h.01M14.2 9h.01M11 11.5h.01M13 11.5h.01" stroke-width="2"/>',
+ campeon:'<path d="M7.5 3.5h9v5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5h-3a3 3 0 0 0 3 4M16.5 5.5h3a3 3 0 0 1-3 4"/><path d="M12 13v4"/><path d="M9.5 17h5v3.5h-5z"/><path d="M8 20.5h8"/>',
+ nordistos:'<path d="M3 4.5c.5 3 2.5 5 5.2 5M21 4.5c-.5 3-2.5 5-5.2 5"/><path d="M8 9.5c0-1.2 1.6-2 4-2s4 .8 4 2l-.8 7.3c-.3 2.4-1.6 3.7-3.2 3.7s-2.9-1.3-3.2-3.7z"/><circle cx="10.3" cy="12.2" r=".55"/><circle cx="13.7" cy="12.2" r=".55"/><path d="M10.8 17.3h2.4"/>',
+ invicto:'<path d="M12 2.5l7.5 3v6c0 4.5-3.2 8-7.5 10-4.3-2-7.5-5.5-7.5-10v-6z"/><path d="M12 7.8l1.2 2.5 2.7.3-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.3z"/>'
 };
 const ico=(k,cls)=>`<svg class="${cls||""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]||(window.MG_ICONS&&MG_ICONS[k])||""}</svg>`;
 
@@ -57,6 +61,8 @@ const hearts=()=>window.PL&&PL.heartsUsed?PL.heartsUsed():0;
 const hasStay=()=>{try{return!!stayDone()}catch(e){return false}};
 const hasRsvp=()=>{try{return!!submitted}catch(e){return false}};
 const huntN=()=>Object.keys(store.get("hunt",{})||{}).length;
+/* badges du jeu caché (même domaine) : pista.bdg = { id: heure }, écrit par le jeu */
+const pistaB=()=>{try{return JSON.parse(localStorage.getItem("pista.bdg"))||{}}catch(e){return{}}};
 
 /* ---------- la liste validée ---------- */
 const BADGES=[
@@ -88,12 +94,21 @@ const BADGES=[
  {id:"plume",ico:"plume",from:()=>CONFIG.SOUVENIRS_AT,name:L3("La Plume d'or","La Pluma de oro","The Golden Quill"),
   how:L3("Glisser un message dans la capsule.","Dejar un mensaje en la cápsula.","Leave a message in the time capsule.")},
  {id:"dernier",ico:"dernier",from:()=>"2027-05-07T18:00:00+02:00",name:L3("Le Dernier debout","El Último en pie","Last One Standing"),
-  how:L3("Avoir le site ouvert après 3 h, le soir du mariage.","Tener la web abierta después de las 3, la noche de la boda.","Have the site open after 3 a.m. on the wedding night.")}
+  how:L3("Avoir le site ouvert après 3 h, le soir du mariage.","Tener la web abierta después de las 3, la noche de la boda.","Have the site open after 3 a.m. on the wedding night.")},
+ /* badges cachés : invisibles et hors du total tant qu'ils ne sont pas gagnés ; le texte ne dit jamais comment les obtenir */
+ {id:"pista",ico:"pista",secret:true,name:L3("La Pista secreta","La Pista secreta","The Secret Court"),
+  how:L3("Vous avez trouvé la porte.","Has encontrado la puerta.","You found the door.")},
+ {id:"campeon",ico:"campeon",secret:true,game:true,name:L3("Campeón de la Feria","Campeón de la Feria","Feria Champion"),
+  how:L3("Les farolillos brillent pour vous.","Los farolillos brillan por ti.","The farolillos shine for you.")},
+ {id:"nordistos",ico:"nordistos",secret:true,game:true,name:L3("El Matanordistos","El Matanordistos","El Matanordistos"),
+  how:L3("Le Nord a perdu le nord.","El Norte ha perdido el norte.","The North lost its way.")},
+ {id:"invicto",ico:"invicto",secret:true,game:true,name:L3("Invicto","Invicto","Invicto"),
+  how:L3("Pas une égratignure.","Ni un rasguño.","Not a scratch.")}
 ];
 /* mini-jeux temporaires : minijeux.js ajoute ses badges ici */
 window.BADGES_LIST=BADGES;
 const byId=id=>BADGES.find(b=>b.id===id);
-const visible=b=>has(b.id)||!b.from||at(b.from());
+const visible=b=>has(b.id)||(!b.secret&&(!b.from||at(b.from())));
 /* badge de mini-jeu dont la semaine est finie, pas gagné : affiché barré, hors du total */
 const closed=b=>!has(b.id)&&!!b.until&&at(b.until());
 
@@ -129,7 +144,8 @@ function check(){
  const n=now();
  const d=sevDay(n);if(!S.days.has(d)){S.days.add(d);save()}
  if(!S.langs.has(lang)){S.langs.add(lang);save()}
- BADGES.forEach(b=>{if(has(b.id)||!visible(b))return;let ok=false;
+ BADGES.forEach(b=>{if(has(b.id)||(!b.secret&&!visible(b)))return;let ok=false;
+  if(b.game)ok=!!pistaB()[b.id];
   if(b.prog){const[a,m]=b.prog();ok=a>=m}
   if(b.id==="insomnie"){const hh=sevHour(n);ok=hh>=1&&hh<5}
   if(b.id==="plume")ok=!!store.get("capSent",false);
@@ -204,14 +220,16 @@ function detail(id){
 }
 
 /* carte « nouveau badge » (même allure que les secrets) */
+const cardQ=[];   /* plusieurs badges d'un coup (fin du tournoi) : les cartes défilent l'une après l'autre */
 function card(id){const b=byId(id);
+ if(document.querySelector(".bnewcard")){cardQ.push(id);return}
  const old=document.querySelector(".eggcard");if(old)old.remove();
  const el=document.createElement("div");el.className="eggcard bnewcard";el.setAttribute("role","status");
  el.innerHTML=`<div class="eg-spark">${Array.from({length:12},(_,i)=>`<i style="--a:${i*30}deg"></i>`).join("")}</div>${medal(b)}
   <div class="eg-txt"><small>${t("newK")}</small><b>${esc(pick(b.name))}</b>${b.how?`<span class="eg-how">${esc(pick(b.how))}</span>`:""}${noProfile()?`<span class="eg-reg">${esc(t("reg"))}</span>`:""}</div>`;
  document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add("on"));try{navigator.vibrate&&navigator.vibrate([20,40,60])}catch(e){}
- const close=()=>{el.classList.remove("on");setTimeout(()=>el.remove(),500)};
- el.addEventListener("click",()=>{close();if(window.Profile)Profile.open();setTimeout(()=>detail(id),350)});setTimeout(close,(b.how?7000:4200)+(noProfile()?2500:0));
+ let shut=false;const close=()=>{if(shut)return;shut=true;el.classList.remove("on");setTimeout(()=>{el.remove();const n=cardQ.shift();if(n)card(n)},500)};
+ el.addEventListener("click",()=>{close();if(document.getElementById("pistaOv"))return;if(window.Profile)Profile.open();setTimeout(()=>detail(id),350)});setTimeout(close,(b.how?7000:4200)+(noProfile()?2500:0));
 }
 function noProfile(){return !!(window.Profile&&window.Live&&!Profile.id)}
 const egCss=document.createElement("style");egCss.textContent=`.bitem:not(:has(.got)) .bname{opacity:1;color:var(--ink);font-style:normal}.bitem.closed:not(:has(.got)) .bname{color:var(--ink-soft)}.eg-how{font:400 13.5px/1.35 var(--body);color:#4a3f2a}.eg-reg{font:500 12.5px/1.35 var(--body);color:#8a6a1f;margin-top:3px}`;document.head.appendChild(egCss);
@@ -227,6 +245,37 @@ new MutationObserver(()=>{const s=document.querySelector(".psheet .pcard");if(s&
 document.addEventListener("click",e=>{const b=e.target.closest(".psheet [data-bdg]");if(b){e.stopPropagation();detail(b.dataset.bdg)}},true);
 
 const r0=window.Profile&&Profile.refresh;if(r0)Profile.refresh=function(){r0.apply(this,arguments);dot()};
+
+/* ---------- la porte : appui long (3 s) sur le « & » du titre → le jeu, par-dessus le site ---------- */
+const AMP=".hero h1 .amp";
+let dT=null,dS=null,dX=0,dY=0;
+function doorStop(){clearTimeout(dT);clearTimeout(dS);dT=dS=null;const a=document.querySelector(AMP+".hold");if(a)a.classList.remove("hold")}
+document.addEventListener("pointerdown",e=>{const a=e.target.closest(AMP);if(!a)return;doorStop();dX=e.clientX;dY=e.clientY;
+ dS=setTimeout(()=>{if(!a.querySelector(".dring"))a.insertAdjacentHTML("beforeend",'<svg class="dring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/></svg>');a.offsetWidth;a.classList.add("hold")},800);
+ dT=setTimeout(()=>{doorStop();try{navigator.vibrate&&navigator.vibrate([30,60,120])}catch(_){}openPista()},3000)});
+document.addEventListener("pointermove",e=>{if(dT&&Math.hypot(e.clientX-dX,e.clientY-dY)>14)doorStop()});
+["pointerup","pointercancel"].forEach(k=>document.addEventListener(k,()=>{if(dT)doorStop()}));
+document.addEventListener("contextmenu",e=>{if(e.target.closest(AMP))e.preventDefault()});
+function openPista(){
+ if(document.getElementById("pistaOv"))return;
+ const o=document.createElement("div");o.id="pistaOv";
+ o.innerHTML=`<iframe src="${new URL("../pista/",location.href).href}" title="Padel en Sevilla" allow="autoplay; fullscreen"></iframe><button type="button" class="pista-x" aria-label="${t("close")}">×</button>`;
+ document.body.appendChild(o);document.documentElement.classList.add("pista-on");requestAnimationFrame(()=>o.classList.add("on"));
+ o.querySelector(".pista-x").addEventListener("click",closePista);
+ setTimeout(()=>earn("pista"),900);
+}
+function closePista(){const o=document.getElementById("pistaOv");if(!o)return;o.classList.remove("on");document.documentElement.classList.remove("pista-on");setTimeout(()=>o.remove(),350);check()}
+addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.pista==="bdg")check()});
+const doorCss=document.createElement("style");doorCss.textContent=`.hero h1{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+${AMP}{position:relative;display:inline-block;transition:color .4s,text-shadow .4s,transform .4s}
+${AMP}.hold{color:#c9a24a!important;text-shadow:0 0 18px rgba(201,162,74,.85),0 0 4px rgba(201,162,74,.9);transform:scale(1.15) rotate(-6deg)}
+${AMP} .dring{position:absolute;left:50%;top:52%;width:1.45em;height:1.45em;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;opacity:0;transition:opacity .3s}
+${AMP} .dring circle{fill:none;stroke:#c9a24a;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:107;stroke-dashoffset:107}
+${AMP}.hold .dring{opacity:1}${AMP}.hold .dring circle{stroke-dashoffset:0;transition:stroke-dashoffset 2.2s linear}
+#pistaOv{position:fixed;inset:0;z-index:290;background:#0b0d1a;opacity:0;transition:opacity .35s}#pistaOv.on{opacity:1}
+#pistaOv iframe{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);width:100%;height:calc(100% - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;display:block}
+.pista-x{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 58px);width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.82);color:#222;font:22px/1 serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
+html.pista-on,html.pista-on body{overflow:hidden}`;document.head.appendChild(doorCss);
 
 window.Badges={earn,check,detail,html,list:BADGES,has,speedy(){check.speedy=true;check()},get mine(){return{...mine}}};
 setTimeout(()=>{noteNav();check();dot()},300);
